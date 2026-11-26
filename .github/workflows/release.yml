@@ -63,7 +63,13 @@ jobs:
         run: npm run build
 
       - name: Upload to Release
+        # Both are attached: meteogram-card.js is the single-file build every
+        # pre-2026.12 Home Assistant install looks for (and 2026.12+'s fallback if the
+        # ZIP can't be used), meteogram-card.zip is the code-split build 2026.12+
+        # installs instead — same dashboard resource either way, see tools/package-zip.mjs.
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/meteogram-card.js
+          files: |
+            dist/meteogram-card.js
+            dist/meteogram-card.zip
           tag_name: ${{ github.ref_name }}

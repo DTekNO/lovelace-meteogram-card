@@ -17,7 +17,7 @@ import {
   WeatherEntityAPI,
   mapHaConditionToMetnoSymbol,
 } from "./weather-entity";
-import { trnslt } from "./translations";
+import { trnslt, ensureTranslations } from "./translations";
 import {
   CARD_NAME,
   METEOGRAM_CARD_STARTUP_TIME,
@@ -736,6 +736,25 @@ export class MeteogramCard extends LitElement {
    * so a burst produces exactly one draw, and no request is ever discarded. maxWait
    * bounds the delay so a steady trickle cannot postpone the draw indefinitely.
    */
+  // Language last handed to ensureTranslations, so a hass tick that leaves it
+  // unchanged (nearly all of them) doesn't re-check the cache on every state update.
+  private _translationsLoadedForLang: string | undefined = undefined;
+
+  // The locale chunk for the current language loads on demand (see
+  // translations.ts); this is what notices when it has arrived and asks for
+  // the text to be redrawn. Until then, call sites show their English
+  // fallback, which is the same text a reader without this card's locale
+  // data would see anyway.
+  private _ensureTranslationsLoaded() {
+    const lang = this.hass?.language;
+    if (lang === this._translationsLoadedForLang) return;
+    this._translationsLoadedForLang = lang;
+    ensureTranslations(lang).then(() => {
+      this.requestUpdate();
+      if (this.chartLoaded) this._scheduleDrawMeteogram("translations-loaded");
+    });
+  }
+
   private _scheduleDrawMeteogram(
     source: string = "unknown",
     force: boolean = false
@@ -2150,6 +2169,7 @@ export class MeteogramCard extends LitElement {
     if (changedProps.has("hass") && this.hass) {
       this._initializeUnits();
       this._watchReconnect();
+      this._ensureTranslationsLoaded();
     }
 
     // Resolve the location before the signature is taken, not during the draw.

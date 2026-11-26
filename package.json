@@ -5,7 +5,7 @@
   "type": "module",
   "main": "dist/meteogram-card.js",
   "scripts": {
-    "build": "node tools/stamp-version.mjs && rollup -c --bundleConfigAsCjs",
+    "build": "node tools/stamp-version.mjs && rollup -c --bundleConfigAsCjs && node tools/package-zip.mjs",
     "build:dev": "node tools/stamp-version.mjs && cross-env ROLLUP_WATCH=true rollup -c --bundleConfigAsCjs",
     "watch": "node tools/stamp-version.mjs && rollup -c --watch --bundleConfigAsCjs",
     "lint": "eslint src",
