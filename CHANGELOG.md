@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Accessibility
+
+- The chart has a generated plain-language summary ("Forecast for the next 48 h: high 12 °,
+  low 4 °, rain expected Thursday 14:00–17:00, wind up to 8 m/s.") that screen readers read.
+- Light-theme defaults that fell below the contrast targets were darkened: rain bars and the
+  expected-amount line, the hour labels, the sunrise glyph. Dark-theme defaults already passed.
+- The info icon and the sun strip's tap areas are at least 44 px; the info icon has a focus ring.
+- New browser test `test/a11y.mjs` runs axe-core on the card in a light and a dark theme.
+
 ### Changed
 
 - One type scale: `--meteogram-label-font-size` is the base, smaller labels are 85 % of it.

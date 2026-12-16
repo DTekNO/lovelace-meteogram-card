@@ -35,6 +35,7 @@ import { meteogramCardStyles } from "./meteogram-card-styles";
 import { MeteogramChart, ANIMATION_MS } from "./meteogram-chart";
 import { isDaylightAt } from "./solar";
 import { describeSlot, readoutLines, type SlotRef } from "./readout";
+import { summariseForecast } from "./summary";
 import { drawReadoutLayer, type ReadoutState } from "./readout-layer";
 import { chartLayout } from "./layout";
 import { GRID_OPTIONS, normaliseConfig, stubConfig } from "./config";
@@ -4118,6 +4119,32 @@ export class MeteogramCard extends LitElement {
   }
 
   /**
+   * Names the chart for assistive technology: a generated <desc> summarising the forecast,
+   * referenced by aria-labelledby. role="group", not "img": the chart holds the focusable
+   * readout area, and an image role would hide it. A <desc> rather than a <title>, because
+   * browsers show a <title> as a hover tooltip over the whole chart.
+   */
+  private _describeChart(
+    svg: any,
+    data: MeteogramData,
+    units: Parameters<typeof describeSlot>[2]["units"]
+  ): void {
+    const locale = this.getHaLocale();
+    const clockFmt = new Intl.DateTimeFormat(locale, this.getTimeFormatOptions());
+    const dayFmt = new Intl.DateTimeFormat(locale, { weekday: "long" });
+    const text = summariseForecast(data, {
+      units,
+      t: (key, english) => trnslt(this.hass, key, english),
+      clock: (d) => clockFmt.format(d),
+      weekday: (d) => dayFmt.format(d),
+    });
+    svg.selectAll("desc.mg-desc").remove();
+    if (!text) { svg.attr("role", null).attr("aria-labelledby", null); return; }
+    svg.insert("desc", ":first-child").attr("class", "mg-desc").attr("id", "mg-desc").text(text);
+    svg.attr("role", "group").attr("aria-labelledby", "mg-desc");
+  }
+
+  /**
    * The point readout, last so it is on top. The layer exists on every draw so that
    * switching `tooltip` off clears it; it is only filled when the option is on.
    */
@@ -4131,6 +4158,7 @@ export class MeteogramCard extends LitElement {
     }
   ): void {
     const root = this.shadowRoot;
+    this._describeChart(svg, a.data, a.units);
     const layer = this._layer(svg, "readout");
     layer.raise();
     const live = root?.getElementById("readout-live");
@@ -4474,6 +4502,7 @@ export class MeteogramCard extends LitElement {
                     class="attribution-icon"
                     style="color:${attributionColor};"
                     tabindex="0"
+                    role="button"
                     @click=${this._onAttributionIconClick}
                     @keydown=${(e: KeyboardEvent) => {
                       if (e.key === "Enter" || e.key === " ") {

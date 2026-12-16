@@ -100,8 +100,10 @@ export function drawSunStrip(ctx: ChartCtx,
     // The strip is 10px tall, which is far below a usable touch target, so the tap
     // areas reach up over the glyph row and a little into the plot. Invisible, so
     // they cost nothing visually.
-    const TAP_ABOVE = 12;
+    // At least 44px tall in all (Phase 7.3). Extra height goes upward: below is the plot,
+    // whose readout area sits on top and would take the taps.
     const TAP_BELOW = 6;
+    const TAP_ABOVE = Math.max(12, 44 - stripHeight - TAP_BELOW);
 
     // Tap-to-show panel: the shared one (tooltip.ts), clamped to the plot so a run at
     // either end of the window stays readable.
@@ -291,7 +293,7 @@ export function drawSunStrip(ctx: ChartCtx,
 
             // Added after the run targets, so a tap near an event reports the
             // event's own time rather than the run it happens to fall inside.
-            const hitHalf = Math.max(14, half);
+            const hitHalf = Math.max(22, half);
             group.append("rect")
                 .attr("class", "sun-strip-hit")
                 .attr("x", gx - hitHalf)

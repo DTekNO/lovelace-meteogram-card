@@ -101,8 +101,10 @@ export const meteogramCardStyles = css`
         stroke: var(--meteogram-pressure-line-color, #90caf9);
     }
 
+    /* Phase 7.2: light-theme defaults are darkened where they fell under 3:1 (graphics)
+       or 4.5:1 (text) against a white card; the dark-theme defaults already pass. */
     .rain-bar {
-        fill: var(--meteogram-rain-bar-color, deepskyblue);
+        fill: var(--meteogram-rain-bar-color, #0277bd);
         opacity: 0.8;
     }
     :host([dark]) .rain-bar {
@@ -128,9 +130,12 @@ export const meteogramCardStyles = css`
     }
 
     .rain-expected {
-        stroke: var(--meteogram-rain-bar-color, deepskyblue);
+        stroke: var(--meteogram-rain-bar-color, #0277bd);
         stroke-width: 2;
         stroke-linecap: round;
+    }
+    :host([dark]) .rain-expected {
+        stroke: var(--meteogram-rain-bar-color, deepskyblue);
     }
 
     .wind-pointer {
@@ -168,7 +173,7 @@ export const meteogramCardStyles = css`
 
     .bottom-hour-label {
         font: var(--mg-fs-label) sans-serif;
-        fill: var(--meteogram-timescale-color, #ffb300);
+        fill: var(--meteogram-timescale-color, #946200);
     }
     :host([dark]) .bottom-hour-label {
         fill: var(--meteogram-timescale-color, #ffd54f);
@@ -195,8 +200,8 @@ export const meteogramCardStyles = css`
     }
     .sun-strip-rise path,
     .sun-strip-rise foreignObject {
-        fill: var(--meteogram-sunrise-color, #d98e04);
-        color: var(--meteogram-sunrise-color, #d98e04);
+        fill: var(--meteogram-sunrise-color, #b36f00);
+        color: var(--meteogram-sunrise-color, #b36f00);
     }
     .sun-strip-set path,
     .sun-strip-set foreignObject {
@@ -376,19 +381,30 @@ export const meteogramCardStyles = css`
            whatever moves above the plot. The fallback only applies before the first
            draw. */
         top: var(--meteogram-attribution-top, 24px);
-        left: 6px;
+        /* 44px target (Phase 7.3) that still ends inside the 40px margin: it starts
+           4px outside the card content, which is padding, not clipped. */
+        left: -4px;
         z-index: 3;
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        height: 32px;
-        width: 32px;
+        height: 44px;
+        width: 44px;
     }
     .attribution-icon {
         cursor: pointer;
         position: relative;
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
         outline: none;
+    }
+    .attribution-icon:focus-visible {
+        outline: 2px solid var(--primary-color, #03a9f4);
+        outline-offset: -2px;
+        border-radius: 6px;
     }
     .attribution-tooltip {
         display: none;
