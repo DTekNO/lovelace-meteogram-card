@@ -69,7 +69,7 @@ const built = await page.evaluate(async () => {
     return { no: o.el._elementNo, w: Number(svg?.getAttribute("width")),
       h: Number(svg?.getAttribute("height")), nodes: svg?.querySelectorAll("*").length ?? 0,
       lat: o.el.latitude, mode: o.el.displayMode,
-      wind: !!svg?.querySelector(".wind-barb, .wind-band, [class*=wind]"),
+      wind: !!svg?.querySelector(".wind-pointer, .wind-band, [class*=wind]"),
       pressure: !!svg?.querySelector(".pressure-line") };
   };
   return { a: read(window.__a), b: read(window.__b) };

@@ -163,44 +163,27 @@ export const meteogramCardStyles = css`
     :host([dark]) .legend-cloud {
         fill: var(--meteogram-cloud-color, #eceff1);
     }
-    .wind-barb {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-        stroke-width: 2;
-        fill: none;
-    }
-    :host([dark]) .wind-barb {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-    }
-
-    .wind-barb-feather {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-        stroke-width: 2;
-    }
-    :host([dark]) .wind-barb-feather {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-    }
-
-    .wind-barb-half {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-        stroke-width: 2;
-    }
-    :host([dark]) .wind-barb-half {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-    }
-
-    .wind-barb-calm {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-        fill: none;
-    }
-    :host([dark]) .wind-barb-calm {
-        stroke: var(--meteogram-wind-barb-color, #1976d2);
-    }
-
-    .wind-barb-dot {
+    .wind-pointer {
         fill: var(--meteogram-wind-barb-color, #1976d2);
     }
-    :host([dark]) .wind-barb-dot {
-        fill: var(--meteogram-wind-barb-color, #1976d2);
+    .wind-pointer-calm {
+        fill: none;
+        stroke: var(--meteogram-wind-barb-color, #1976d2);
+        stroke-width: 1.5;
+    }
+    .wind-speed {
+        font: 600 var(--meteogram-label-font-size, 0.875rem) sans-serif;
+        fill: var(--primary-text-color, #222);
+    }
+    .wind-gust {
+        font: 0.75rem sans-serif;
+        fill: var(--secondary-text-color, #727272);
+    }
+    :host([dark]) .wind-speed {
+        fill: var(--primary-text-color, #fff);
+    }
+    :host([dark]) .wind-gust {
+        fill: var(--secondary-text-color, #b0b0b0);
     }
 
     .top-date-label {
@@ -388,28 +371,21 @@ export const meteogramCardStyles = css`
 
     .grid line,
     .xgrid line,
-    .wind-band-grid,
     .twentyfourh-line,
     .twentyfourh-line-wind,
     .day-tic,
     .temperature-axis path,
-    .pressure-axis path,
-    .wind-band-outline {
+    .pressure-axis path {
         stroke: var(--meteogram-grid-color, #b8c4d9);
     }
     :host([dark]) .grid line,
     :host([dark]) .xgrid line,
-    :host([dark]) .wind-band-grid,
     :host([dark]) .twentyfourh-line,
     :host([dark]) .twentyfourh-line-wind,
     :host([dark]) .day-tic,
     :host([dark]) .temperature-axis path,
-    :host([dark]) .pressure-axis path,
-    :host([dark]) .wind-band-outline {
+    :host([dark]) .pressure-axis path {
         stroke: var(--meteogram-grid-color, #444);
-    }
-    .wind-band-grid {
-        stroke-width: 1;
     }
     .twentyfourh-line {
         stroke-width: 3;

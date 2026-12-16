@@ -2,10 +2,57 @@ import * as d3 from "../d3-lite";
 import { convertWindSpeed } from "../conversions";
 import { ANIMATION_MS, type ChartCtx } from "./shared";
 
+/** Minimum horizontal room one pointer with its numbers needs, in px. */
+const MIN_GAP = 34;
+
+export interface WindPointer {
+    /** Slot time (ms) — the join key. */
+    t: number;
+    cx: number;
+    speed: number;
+    gust: number | null;
+    /** Direction the wind blows TOWARDS, degrees clockwise from north. */
+    towards: number;
+    /** 0 calm, 1..3 size steps. */
+    size: number;
+}
+
+/** Size step from the speed in m/s: calm (<0.5), then <5, <10, 10 and above. */
+export function pointerSize(speedMs: number): number {
+    if (speedMs < 0.5) return 0;
+    if (speedMs < 5) return 1;
+    if (speedMs < 10) return 2;
+    return 3;
+}
+
 /**
- * Draw wind band (barbs, grid, background, border)
+ * Pick the slots that get a pointer: every k-th slot, counted from the epoch rather
+ * than from the first slot so the same slots stay chosen when the window slides, with k
+ * the smallest step that keeps neighbours at least `minGap` px apart. Slots without
+ * data are skipped. Pure, so it can be unit tested.
  */
-export function drawWindBand(ctx: ChartCtx, 
+export function pickWindSlots(xs: number[], ts: number[], ok: boolean[], minGap = MIN_GAP): number[] {
+    const n = xs.length;
+    if (n < 2) return ok[0] ? [0] : [];
+    const med = (a: number[]) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
+    const dx = med(xs.slice(1).map((v, i) => v - xs[i]));
+    const dt = med(ts.slice(1).map((v, i) => v - ts[i]));
+    const k = Math.max(1, Math.ceil(minGap / Math.max(dx, 1)));
+    const out: number[] = [];
+    for (let i = 0; i < n; i++) {
+        if (ok[i] && Math.round(ts[i] / dt) % k === 0) out.push(i);
+    }
+    return out;
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && !isNaN(v);
+
+/**
+ * Wind band: one triangular pointer per chosen slot, its tip towards where the wind
+ * goes (met.no reports where it comes FROM, so +180), three size steps, the speed
+ * under it and the gust as a second, lighter number.
+ */
+export function drawWindBand(ctx: ChartCtx,
     svg: any,
     x: any,
     windBandHeight: number,
@@ -19,10 +66,7 @@ export function drawWindBand(ctx: ChartCtx,
     windSpeedUnit: string
 ) {
     const windBandYOffset = margin.top + ctx.card._chartHeight + (ctx.card._pressureBand ?? 0);
-    // Select-or-append: the layer no longer clears itself, so appending a fresh
-    // group each draw would stack a new copy of the whole band every time.
-    // By structure, not a class: it is the layer's only child group, so no marker
-    // attribute is needed and the serialised output is unchanged.
+    // Select-or-append: the layer does not clear itself.
     let windBand = svg.select(":scope > g");
     if (windBand.empty()) {
         windBand = svg.append('g')
@@ -30,37 +74,8 @@ export function drawWindBand(ctx: ChartCtx,
     } else {
         windBand.attr('transform', `translate(${margin.left},${windBandYOffset})`);
     }
-    // Everything except the barb groups is still rebuilt each draw.
+    // Everything except the pointer groups is rebuilt each draw.
     windBand.selectAll(":scope > :not(g)").remove();
-
-    // Even hour grid lines
-    const twoHourIdx: number[] = [];
-    for (let i = 0; i < N; i++) {
-        if (time[i].getHours() % 2 === 0) twoHourIdx.push(i);
-    }
-
-    windBand.selectAll(".wind-band-grid")
-        .data(twoHourIdx)
-        .enter()
-        .append("line")
-        .attr("class", "wind-band-grid")
-        .attr("x1", (i: number) => x(i))
-        .attr("x2", (i: number) => x(i))
-        .attr("y1", 0)
-        .attr("y2", windBandHeight)
-        .attr("stroke", "currentColor")
-        .attr("stroke-width", 1);
-
-    // Wind band border (outline)
-    windBand.append("rect")
-        .attr("class", "wind-band-outline")
-        .attr("x", 0)
-        .attr("y", 0)
-        .attr("width", ctx.card._chartWidth)
-        .attr("height", windBandHeight)
-        .attr("stroke", "currentColor")
-        .attr("stroke-width", 2)
-        .attr("fill", "none");
 
     windBand.append("rect")
         .attr("class", "wind-band-bg")
@@ -69,8 +84,8 @@ export function drawWindBand(ctx: ChartCtx,
         .attr("width", ctx.card._chartWidth)
         .attr("height", windBandHeight);
 
-    // Day change lines in wind band
-    const dayChangeIdx = [];
+    // Day change lines in the wind band
+    const dayChangeIdx: number[] = [];
     for (let i = 1; i < N; i++) {
         if (time[i].getDate() !== time[i - 1].getDate()) dayChangeIdx.push(i);
     }
@@ -84,270 +99,55 @@ export function drawWindBand(ctx: ChartCtx,
         .attr("y1", 0)
         .attr("y2", windBandHeight);
 
-    // Detect where data transitions from hourly to 6-hourly
-    // Check intervals throughout the dataset
-    const intervals: number[] = [];
-    for (let i = 1; i < N; i++) {
-        const intervalHours = (time[i].getTime() - time[i-1].getTime()) / (1000 * 60 * 60);
-        intervals.push(intervalHours);
-    }
-    
-    // Find where transition happens (interval jumps from ~1h to 6h)
-    let transitionIdx = N; // Default: no transition
-    for (let i = 1; i < intervals.length; i++) {
-        if (intervals[i-1] < 3 && intervals[i] >= 4) {
-            transitionIdx = i;
-            break;
-        }
-    }
-    
-    // Build indices for wind barbs
-    const windBarbIndices: number[] = [];
-    
-    // For hourly section: use even hours, place barbs between them
-    const highResIndices: number[] = [];
-    for (let i = 0; i < Math.min(transitionIdx, N); i++) {
-        if (time[i].getHours() % 2 === 0) highResIndices.push(i);
-    }
-    
-    // For 6-hourly section: use all data points directly
-    const lowResIndices: number[] = [];
-    for (let i = transitionIdx; i < N; i++) {
-        lowResIndices.push(i);
-    }
-    
-    // Create wind length scale once for all barbs
-    const minBarbLen = width < 400 ? 18 : 23;
-    const maxBarbLen = width < 400 ? 30 : 38;
-    const windLenScale = d3.scaleLinear()
-        .domain([0, Math.max(15, (d3.max(windSpeed.filter((v): v is number => typeof v === 'number' && !isNaN(v))) ?? 20))])
-        .range([minBarbLen, maxBarbLen]);
-    
-    // Now place wind barbs 
-    const windBarbY = windBandHeight / 2;
-    const barbs: Array<{ t: number; cx: number; speed: number;
-                         gust: number | null; dir: number; len: number }> = [];
-    
-    // Draw high-resolution barbs (between even hours)
-    for (let idx = 0; idx < highResIndices.length - 1; idx++) {
-        const startIdx = highResIndices[idx];
-        const endIdx = highResIndices[idx + 1];
-        if (width < 400 && idx % 2 !== 0) continue;
-        const centerX = (x(startIdx) + x(endIdx)) / 2;
-        const dataIdx = Math.floor((startIdx + endIdx) / 2);
-        const speed = windSpeed[dataIdx];
-        const gust = windGust[dataIdx];
-        const dir = windDirection[dataIdx];
-        if (typeof speed !== 'number' || typeof dir !== 'number' || isNaN(speed) || isNaN(dir)) continue;
-        
-        // Convert wind speeds to knots for proper wind barb calculation
-        const speedInKnots = convertWindSpeed(speed, windSpeedUnit, "kt");
-        const gustInKnots = typeof gust === 'number' && !isNaN(gust) ? convertWindSpeed(gust, windSpeedUnit, "kt") : null;
-        
-        const barbLen = windLenScale(speed);
-        barbs.push({ t: time[dataIdx] ? +time[dataIdx] : dataIdx, cx: centerX,
-                     speed: speedInKnots, gust: gustInKnots, dir, len: barbLen });
-    }
-    
-    // Draw low-resolution barbs (every other point for 6-hourly data = 12-hour intervals)
-    for (let i = 0; i < lowResIndices.length; i++) {
-        const dataIdx = lowResIndices[i];
-        
-        // For 6-hourly data, show every other point (12-hour intervals)
-        // This is timezone-agnostic and adapts to when the data starts
-        if (i % 2 !== 0) continue;
-        
-        if (width < 400 && i % 4 !== 0) continue; // On narrow screens, show every 24 hours (every 4th 6-hourly point)
-        
-        const speed = windSpeed[dataIdx];
-        const gust = windGust[dataIdx];
-        const dir = windDirection[dataIdx];
-        
-        if (typeof speed !== 'number' || typeof dir !== 'number' || isNaN(speed) || isNaN(dir)) continue;
-        
-        // Convert wind speeds to knots for proper wind barb calculation
-        const speedInKnots = convertWindSpeed(speed, windSpeedUnit, "kt");
-        const gustInKnots = typeof gust === 'number' && !isNaN(gust) ? convertWindSpeed(gust, windSpeedUnit, "kt") : null;
-        
-        const barbLen = windLenScale(speed);
-        barbs.push({ t: time[dataIdx] ? +time[dataIdx] : dataIdx, cx: x(dataIdx),
-                     speed: speedInKnots, gust: gustInKnots, dir, len: barbLen });
-    }
+    const xs = Array.from({ length: N }, (_, i) => x(i) as number);
+    const ok = Array.from({ length: N }, (_, i) => isNum(windSpeed[i]) && isNum(windDirection[i]));
+    const gap = width < 400 ? MIN_GAP + 8 : MIN_GAP;
+    const pointers: WindPointer[] = pickWindSlots(xs, time.slice(0, N).map(Number), ok, gap).map((i) => ({
+        t: +time[i],
+        cx: xs[i],
+        speed: windSpeed[i] as number,
+        gust: isNum(windGust[i]) ? (windGust[i] as number) : null,
+        towards: ((windDirection[i] as number) + 180) % 360,
+        size: pointerSize(convertWindSpeed(windSpeed[i] as number, windSpeedUnit, "m/s")),
+    }));
 
-    // One barb per forecast slot, keyed by time so a barb slides to its new position
-    // as the window advances rather than being destroyed and rebuilt somewhere else.
-    //
-    // Selected by structure rather than a class: these groups are the only direct <g>
-    // children of the wind band, so no marker attribute is needed and the serialised
-    // output is unchanged.
-    const scale = width < 400 ? 0.7 : 0.8;
-    const placement = (d: any) =>
-        `translate(${d.cx},${windBarbY}) rotate(${d.dir % 360}) scale(${scale})`;
-
-    const sel = windBand.selectAll(":scope > g").data(barbs, (d: any) => d.t);
+    const placement = (d: WindPointer) => `translate(${d.cx},0)`;
+    const sel = windBand.selectAll(":scope > g").data(pointers, (d: WindPointer) => d.t);
     sel.exit().remove();
-
     const entered = sel.enter().append("g").attr("transform", placement);
-    entered.each((d: any, i: number, nodes: any) => {
-        renderBarb(d3.select(nodes[i]), d.speed, d.gust, d.len);
-    });
-
-    const all = entered.merge(sel);
-    // The glyph is redrawn rather than morphed: a barb is a discrete symbol, and
-    // feathers growing out of each other would read as noise. Its *position* is what
-    // carries the movement.
-    sel.each((d: any, i: number, nodes: any) => {
+    entered.each((d: WindPointer, i: number, nodes: any) => renderPointer(d3.select(nodes[i]), d));
+    // The glyph is redrawn, only its position animates.
+    sel.each((d: WindPointer, i: number, nodes: any) => {
         const g = d3.select(nodes[i]);
         g.selectAll("*").remove();
-        renderBarb(g, d.speed, d.gust, d.len);
+        renderPointer(g, d);
     });
+    const all = entered.merge(sel);
     if (ctx.animating) {
-        all.transition().duration(ANIMATION_MS)
-            .ease(d3.easeCubicOut).attr("transform", placement);
+        all.transition().duration(ANIMATION_MS).ease(d3.easeCubicOut).attr("transform", placement);
     } else {
         all.attr("transform", placement);
     }
     all.order();
 }
 
-/**
- * Draw a wind barb at the given position
- */
-export function drawWindBarb(
-    g: any,
-    x: number,
-    y: number,
-    speed: number,
-    gust: number | null,
-    dirDeg: number,
-    len: number,
-    scale = 0.8
-) {
-    const featherLong = 12;
-    const featherShort = 6;
-    const featherYOffset = 3;
-
-    const barbGroup = g.append("g")
-        .attr("transform", `translate(${x},${y}) rotate(${(dirDeg) % 360}) scale(${scale})`);
-    renderBarb(barbGroup, speed, gust, len);
-}
-
-/**
- * The barb glyph itself, drawn into a group that is already positioned.
- *
- * Split out of drawWindBarb so the wind band can join on the positioned groups —
- * placement animates, the glyph is redrawn. drawWindBarb is kept as the one-shot
- * form it always was.
- */
-export function renderBarb(barbGroup: any, speed: number, gust: number | null, len: number) {
-    const featherLong = 12;
-    const featherShort = 6;
-    const featherYOffset = 3;
-    const y0 = -len / 2, y1 = +len / 2;
-
-    if (speed < 2) {
-        barbGroup.append("circle")
-            .attr("class", "wind-barb-calm")
-            .attr("cx", 0)
-            .attr("cy", 0)
-            .attr("r", 4);
-        return;
+/** The pointer and its numbers, drawn into a group already placed at the slot's x. */
+export function renderPointer(g: any, d: WindPointer) {
+    const cy = 12;
+    if (d.size === 0) {
+        g.append("circle").attr("class", "wind-pointer-calm").attr("cx", 0).attr("cy", cy).attr("r", 3);
+    } else {
+        const h = [0, 9, 12, 15][d.size];
+        const w = h * 0.7;
+        g.append("polygon")
+            .attr("class", "wind-pointer")
+            .attr("points", `0,${-h / 2} ${w / 2},${h / 2} ${-w / 2},${h / 2}`)
+            .attr("transform", `translate(0,${cy}) rotate(${d.towards})`);
     }
-
-    barbGroup.append("line")
-        .attr("class", "wind-barb")
-        .attr("x1", 0).attr("y1", y0)
-        .attr("x2", 0).attr("y2", y1);
-
-    barbGroup.append("circle")
-        .attr("class", "wind-barb-dot")
-        .attr("cx", 0)
-        .attr("cy", y1)
-        .attr("r", 4);
-
-    let v = speed, wy = y0;
-    const step = 7;
-    
-    // Calculate pennants (50 knots each), then full feathers (10 knots), then half feathers (5 knots)
-    const n50 = Math.floor(v / 50);
-    v -= n50 * 50;
-    const n10 = Math.floor(v / 10);
-    v -= n10 * 10;
-    const n5 = Math.floor(v / 5);
-
-    // Draw pennants (triangles) for 50 knot increments
-    for (let i = 0; i < n50; i++, wy += step * 1.5) {
-        const pennantHeight = 10;
-        const pennantWidth = featherLong;
-        barbGroup.append("polygon")
-            .attr("class", "wind-barb-pennant")
-            .attr("points", `0,${wy} ${pennantWidth},${wy + featherYOffset} 0,${wy + pennantHeight}`)
-            .attr("fill", "currentColor")
-            .attr("stroke", "currentColor")
-            .attr("stroke-width", 1);
-    }
-
-    // Draw full feathers for 10 knot increments
-    for (let i = 0; i < n10; i++, wy += step) {
-        barbGroup.append("line")
-            .attr("class", "wind-barb-feather")
-            .attr("x1", 0).attr("y1", wy)
-            .attr("x2", featherLong).attr("y2", wy + featherYOffset)
-            .attr("stroke-width", 2);
-    }
-
-    // Draw half feathers for 5 knot increments
-    for (let i = 0; i < n5; i++, wy += step) {
-        barbGroup.append("line")
-            .attr("class", "wind-barb-half")
-            .attr("x1", 0).attr("y1", wy)
-            .attr("x2", featherShort).attr("y2", wy + featherYOffset / 1.5)
-            .attr("stroke-width", 2);
-    }
-
-    // Draw gust feathers on the opposite side (left side) in yellow/orange
-    // Only show gusts if they are greater than sustained wind speed
-    if (typeof gust === 'number' && !isNaN(gust) && gust > speed) {
-        let gustWy = y0;
-        let gustV = gust; // Show absolute gust speed, not difference
-        const gustStep = 7;
-        
-        // Calculate gust pennants, feathers, and half-feathers (showing absolute gust speed)
-        const gustN50 = Math.floor(gustV / 50);
-        gustV -= gustN50 * 50;
-        const gustN10 = Math.floor(gustV / 10);
-        gustV -= gustN10 * 10;
-        const gustN5 = Math.floor(gustV / 5);
-        
-        // Draw gust pennants on the left side for 50 knot increments
-        for (let i = 0; i < gustN50; i++, gustWy += gustStep * 1.5) {
-            const pennantHeight = 10;
-            const pennantWidth = -featherLong; // Negative for left side
-            barbGroup.append("polygon")
-                .attr("class", "wind-barb-gust-pennant")
-                .attr("points", `0,${gustWy} ${pennantWidth},${gustWy + featherYOffset} 0,${gustWy + pennantHeight}`)
-                .attr("fill", "#FF8C00")
-                .attr("stroke", "#FF8C00")
-                .attr("stroke-width", 1);
-        }
-        
-        // Draw gust feathers on the left side (negative x values)
-        for (let i = 0; i < gustN10; i++, gustWy += gustStep) {
-            barbGroup.append("line")
-                .attr("class", "wind-barb-gust-feather")
-                .attr("x1", 0).attr("y1", gustWy)
-                .attr("x2", -featherLong).attr("y2", gustWy + featherYOffset)
-                .attr("stroke", "#FF8C00") // Orange color for gusts
-                .attr("stroke-width", 2);
-        }
-        
-        for (let i = 0; i < gustN5; i++, gustWy += gustStep) {
-            barbGroup.append("line")
-                .attr("class", "wind-barb-gust-half")
-                .attr("x1", 0).attr("y1", gustWy)
-                .attr("x2", -featherShort).attr("y2", gustWy + featherYOffset / 1.5)
-                .attr("stroke", "#FFA500") // Slightly lighter orange for half-feathers
-                .attr("stroke-width", 2);
-        }
+    g.append("text").attr("class", "wind-speed").attr("x", 0).attr("y", 30)
+        .attr("text-anchor", "middle").text(Math.round(d.speed));
+    if (d.gust !== null && Math.round(d.gust) > Math.round(d.speed)) {
+        g.append("text").attr("class", "wind-gust").attr("x", 0).attr("y", 42)
+            .attr("text-anchor", "middle").text(Math.round(d.gust));
     }
 }

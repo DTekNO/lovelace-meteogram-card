@@ -90,7 +90,7 @@ async function main() {
 
   const windCount = () => page.evaluate(() =>
     document.querySelector("meteogram-card").shadowRoot
-      .querySelectorAll(".wind-barb, .wind-band-bg").length);
+      .querySelectorAll(".wind-pointer, .wind-pointer-calm, .wind-band-bg").length);
 
   const before = await windCount();
   check("wind is drawn to start with", before > 0, `${before} elements`);
