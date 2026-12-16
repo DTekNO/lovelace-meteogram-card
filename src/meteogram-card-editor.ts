@@ -18,7 +18,8 @@
 import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { MeteogramCardConfig } from "./types";
-import { meteogramConfigForm, CARD_DEFAULTS } from "./config-form";
+import { meteogramConfigForm } from "./config-form";
+import { CARD_DEFAULTS } from "./config";
 
 @customElement("meteogram-card-editor")
 export class MeteogramCardEditor extends LitElement {

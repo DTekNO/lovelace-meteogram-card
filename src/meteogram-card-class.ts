@@ -37,7 +37,8 @@ import { isDaylightAt } from "./solar";
 import { describeSlot, readoutLines, type SlotRef } from "./readout";
 import { drawReadoutLayer, type ReadoutState } from "./readout-layer";
 import { chartLayout } from "./layout";
-import { aggregate, parseResolution, stepHoursFor, timeScale, type ResolutionSetting } from "./resolution";
+import { GRID_OPTIONS, normaliseConfig, stubConfig } from "./config";
+import { aggregate, stepHoursFor, timeScale, type ResolutionSetting } from "./resolution";
 import { WEATHER_ICONS } from "./weather-icons.generated";
 
 /** How long to stop fetching remote icons after the host throttles us. */
@@ -846,17 +847,19 @@ export class MeteogramCard extends LitElement {
   };
 
   static styles = meteogramCardStyles;
+  private static _warned = new Set<string>();
 
   // Required for Home Assistant
   setConfig(config: MeteogramCardConfig): void {
-    // --- MIGRATION LOGIC FOR FOCUSSED/DISPLAYMODE ---
-    let migratedDisplayMode: "full" | "core" | "focussed" = "full";
-    // Change to use config.display_mode instead of config.displayMode
-    if (typeof config.display_mode === "string") {
-      migratedDisplayMode = config.display_mode as any;
-    } else if (typeof config.focussed === "boolean") {
-      migratedDisplayMode = config.focussed ? "focussed" : "full";
+    const norm = normaliseConfig(config);
+    // One console line per distinct message, not one per setConfig (the editor calls it on every keystroke).
+    for (const w of norm.warnings) {
+      if (!MeteogramCard._warned.has(w)) {
+        MeteogramCard._warned.add(w);
+        console.warn(`⚠️ [${CARD_NAME}] ${w}`);
+      }
     }
+    const migratedDisplayMode = norm.display_mode;
 
     // Truncate to 4 decimals for comparison
     const configLat =
@@ -892,30 +895,21 @@ export class MeteogramCard extends LitElement {
       this.altitude = undefined;
     }
 
-    this.showCloudCover =
-      config.show_cloud_cover !== undefined ? config.show_cloud_cover : true;
-    this.showPressure =
-      config.show_pressure !== undefined ? config.show_pressure : false;
-    this.showWeatherIcons =
-      config.show_weather_icons !== undefined
-        ? config.show_weather_icons
-        : true;
-    this.showWind = config.show_wind !== undefined ? config.show_wind : true;
-    this.showSun = config.show_sun !== undefined ? config.show_sun : true;
-    this.showTooltip = config.tooltip !== false;
+    this.showCloudCover = norm.show_cloud_cover;
+    this.showPressure = norm.show_pressure;
+    this.showWeatherIcons = norm.show_weather_icons;
+    this.showWind = norm.show_wind;
+    this.showSun = norm.show_sun;
+    this.showTooltip = norm.tooltip;
     // Assigned here for the first time. The getter this replaces read
     // `this.show_precipitation`, a property setConfig never set, so it was always
     // undefined and precipitation was on for everyone regardless of the toggle.
-    this.showPrecipitation =
-      config.show_precipitation !== undefined ? config.show_precipitation : true;
-    this.animateChanges = config.animate !== undefined ? config.animate : true;
-    this.denseWeatherIcons =
-      config.dense_weather_icons !== undefined
-        ? config.dense_weather_icons
-        : true;
-    this.meteogramHours = config.meteogram_hours || "48h";
-    this.resolution = parseResolution(config.resolution);
-    this.styles = config.styles || {};
+    this.showPrecipitation = norm.show_precipitation;
+    this.animateChanges = norm.animate;
+    this.denseWeatherIcons = norm.dense_weather_icons;
+    this.meteogramHours = norm.meteogram_hours;
+    this.resolution = norm.resolution;
+    this.styles = norm.styles;
     // Add diagnostics option
     this.diagnostics =
       config.diagnostics !== undefined
@@ -930,9 +924,9 @@ export class MeteogramCard extends LitElement {
     this.focussed = migratedDisplayMode === "focussed";
     // Set displayMode from config (now migrated from display_mode)
     this.displayMode = migratedDisplayMode;
-    this.aspectRatio = config.aspect_ratio || "16:9";
+    this.aspectRatio = norm.aspect_ratio;
     // Add support for layoutMode
-    this.layoutMode = config.layout_mode ?? "sections";
+    this.layoutMode = norm.layout_mode;
 
     // Initialize units whenever hass config changes
     if (this.hass) {
@@ -1434,22 +1428,14 @@ export class MeteogramCard extends LitElement {
     return document.createElement("meteogram-card-editor");
   }
 
-  // Define card configuration type
-  public static getStubConfig(): object {
-    return {
-      title: "Weather Forecast",
-      show_cloud_cover: true,
-      show_pressure: false,
-      show_precipitation: true, // Use new option
-      show_weather_icons: true,
-      show_wind: true,
-      dense_weather_icons: true,
-      meteogram_hours: "48h",
-      diagnostics: DIAGNOSTICS_DEFAULT, // Default to DIAGNOSTICS_DEFAULT
-      debug: false, // Debug logging (undocumented)
-      altitude: undefined, // Optional altitude for WeatherAPI
-      // Coordinates will be fetched from HA configuration
-    };
+  /**
+   * What the add-card dialog starts from. Home Assistant passes its entity ids, so the
+   * first weather entity is pre-filled and the preview has data. Without one the card
+   * falls back to met.no at Home Assistant's own location. Only keys that differ from
+   * the defaults are written.
+   */
+  public static getStubConfig(_hass?: unknown, entities?: string[]): object {
+    return stubConfig(entities);
   }
 
   // According to the boilerplate, add getCardSize for panel mode
@@ -1459,12 +1445,7 @@ export class MeteogramCard extends LitElement {
 
   // The rules for sizing your card in the grid in sections view
   getGridOptions() {
-    return {
-      rows: 8,
-      columns: "full",
-      min_rows: 4,
-      max_rows: 8,
-    };
+    return { ...GRID_OPTIONS };
   }
 
   // Handle initial setup - now properly setup resize observer

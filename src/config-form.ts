@@ -9,7 +9,7 @@
  * components a custom card may rely on, so the fix is to stop relying on them.
  */
 import { trnslt } from "./translations";
-import { MeteogramCardConfig } from "./types";
+export { CARD_DEFAULTS } from "./config";
 
 /**
  * getConfigForm is static and computeLabel is handed only the schema, so there is no
@@ -78,36 +78,16 @@ const HELPERS: Record<string, () => string> = {
         "How much forecast to show. Pick a value or type your own, such as 96h."),
     resolution: () => t("resolution_helper",
         "Automatic shows every hour up to 3 days, every 3 hours up to a week, then every 6 hours."),
+    display_mode: () => t("display_mode_helper",
+        "Focussed is the chart alone; Full and Core look the same since the legend row was removed."),
+    layout_mode: () => t("layout_mode_helper",
+        "Sections fits Home Assistant's sections view, panel fills a panel view, grid sizes itself by the aspect ratio."),
+    show_pressure: () => t("pressure_helper",
+        "The pressure trend strip is always shown; this adds the pressure curve as well."),
+    tooltip: () => t("tooltip_helper", "Read the values of one hour by hovering, tapping or using the arrow keys."),
     aspect_ratio: () => t("aspect_ratio_helper", "Pick a ratio or type your own, such as 1.6 or 5:3."),
     animate: () => t("animate_helper",
         "Move the chart to its new shape when the forecast updates, rather than redrawing it."),
-};
-
-/**
- * What the card does when a key is absent, mirrored from setConfig.
- *
- * The form needs these because Home Assistant renders from the stored config: a key
- * that is not in the YAML arrives as undefined and a boolean selector draws that as
- * off. Every layer toggle therefore showed the opposite of what the card was doing,
- * and the first click on a wrongly-unchecked box wrote the value it already had, so
- * nothing appeared to happen. The schema has no `default` key to express this, which
- * is why the editor merges them into the data it hands the form.
- */
-export const CARD_DEFAULTS: MeteogramCardConfig = {
-    show_cloud_cover: true,
-    show_pressure: false,
-    show_precipitation: true,
-    show_weather_icons: true,
-    dense_weather_icons: true,
-    show_wind: true,
-    show_sun: true,
-    tooltip: true,
-    display_mode: "full",
-    meteogram_hours: "48h",
-    resolution: "auto",
-    aspect_ratio: "16:9",
-    layout_mode: "sections",
-    animate: true,
 };
 
 /**
