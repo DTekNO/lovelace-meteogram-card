@@ -3,6 +3,7 @@ import { trnslt } from "./translations";
 import { mapHaConditionToMetnoSymbol } from "./weather-entity";
 import { convertWindSpeed } from "./conversions";
 import { precipSlots, parseRadius, type PrecipSlot } from "./precip";
+import { ANIMATION_MS, persistentPath, type BandArgs, type ChartCtx } from "./bands/shared";
 import { createTooltip } from "./tooltip";
 import { isDaylightAt, sunEventsBetween } from "./solar";
 
@@ -47,16 +48,9 @@ if (typeof window !== "undefined") {
   window.mapHaConditionToMetnoSymbol = mapHaConditionToMetnoSymbol;
 }
 
-/**
- * How long an animated change takes, in milliseconds.
- *
- * Exported because the card has to know it. Bars enter at height 0 and only reach their
- * real height when this transition ends, so a snapshot of the chart taken any earlier
- * serialises them flat — see the deferred capture in meteogram-card-class.
- */
-export const ANIMATION_MS = 450;
+export { ANIMATION_MS } from "./bands/shared";
 
-export class MeteogramChart {
+export class MeteogramChart implements ChartCtx {
     /**
      * Draw weather icons at each time step
      */
@@ -165,7 +159,7 @@ export class MeteogramChart {
         allIcons.each((d: any, i: number, nodes: any) => paint(nodes[i], d, iconVisible(d)));
         allIcons.order();
     }
-    private card: any;
+    readonly card: any;
     constructor(cardInstance: any) {
         this.card = cardInstance;
     }
@@ -194,45 +188,10 @@ export class MeteogramChart {
      * enter transitions bring the chart in — and which is the only trigger anyone can
      * reach on demand, a forecast changing only once an hour.
      */
-    private get animating(): boolean {
+    get animating(): boolean {
         return !!this.card.animateChanges
             && !this.card._chartResized
             && !this.card._remountDraw;
-    }
-
-    /**
-     * A path that survives redraws and interpolates to its new shape.
-     *
-     * The third copy of this was one too many. Each of the temperature line, the
-     * pressure line and the cloud band is a single element whose shape is the whole
-     * content, so all three want exactly this: keep the element, and either move it or
-     * set it outright.
-     *
-     * Interpolation only when the point count matches. d3 interpolates the `d` string,
-     * which is smooth between two paths of the same shape and produces nonsense between
-     * paths of different lengths, so a change of span sets the new shape directly.
-     *
-     * `init` runs only on the first draw, for attributes that never change afterwards.
-     * It runs after `d` is set so the serialised attribute order matches what the
-     * append-only code produced — the snapshot comparison is byte-level.
-     */
-    private persistentPath(parent: any, cls: string, d: string, init?: (sel: any) => void): any {
-        let sel = parent.select(`path.${cls}`);
-        if (sel.empty()) {
-            sel = parent.append("path").attr("class", cls).attr("d", d);
-            init?.(sel);
-            return sel;
-        }
-        const previous = sel.attr("d") ?? "";
-        const sameShape =
-            previous.split("L").length === d.split("L").length && previous !== d;
-        if (this.animating && sameShape) {
-            sel.transition().duration(MeteogramChart.ANIM_MS)
-                .ease(d3.easeCubicOut).attr("d", d);
-        } else {
-            sel.attr("d", d);
-        }
-        return sel;
     }
 
     drawSunStrip(
@@ -1008,7 +967,7 @@ export class MeteogramChart {
         
         // One persistent element, so d3 interpolates from wherever the line currently
         // is straight out of the DOM.
-        const tempPath = this.persistentPath(chart, "temp-line", line(temperature) ?? "");
+        const tempPath = persistentPath(this, chart, "temp-line", line(temperature) ?? "");
         tempPath.datum(temperature);
         
         // Apply either custom color or gradient
@@ -1325,7 +1284,7 @@ export class MeteogramChart {
         }
         // Still cleared by hand: the legend below is built fresh each draw.
         chart.selectAll(":scope > *:not(path.cloud-area)").remove();
-        this.persistentPath(chart, "cloud-area", d3.line()
+        persistentPath(this, chart, "cloud-area", d3.line()
             .x((d: [number, number]) => d[0])
             .y((d: [number, number]) => d[1])
             .curve(d3.curveLinearClosed)(cloudBandPoints) ?? "");
@@ -1348,7 +1307,7 @@ export class MeteogramChart {
 
         // Still cleared by hand: the axis and legend below are built fresh each draw.
         chart.selectAll(":scope > *:not(path.pressure-line)").remove();
-        this.persistentPath(chart, "pressure-line", pressureLine(pressure) ?? "",
+        persistentPath(this, chart, "pressure-line", pressureLine(pressure) ?? "",
             // Ensure no area fill, let CSS handle stroke
             (sel: any) => sel.attr("fill", "none")).datum(pressure);
 
