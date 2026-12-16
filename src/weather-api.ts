@@ -1,4 +1,5 @@
 import {version} from "../package.json";
+import {probabilityBand} from "./precip";
 
 
 export interface ForecastData {
@@ -883,9 +884,14 @@ export class WeatherAPI {
                     const rainAmountMin = next1h.precipitation_amount_min !== undefined ?
                         next1h.precipitation_amount_min : null;
 
-                    result.rainMin.push(rainAmountMin);
-                    result.rainMax.push(rainAmountMax);
-                    result.rain.push(next1h.precipitation_amount ?? null);
+                    const rainExpected = next1h.precipitation_amount ?? null;
+                    // No range from met.no (outside the Nordic area): derive a probability band
+                    const band = rainAmountMin === null && rainAmountMax === null
+                        ? probabilityBand(rainExpected, next1h.probability_of_precipitation)
+                        : null;
+                    result.rainMin.push(band ? band.min : rainAmountMin);
+                    result.rainMax.push(band ? band.max : rainAmountMax);
+                    result.rain.push(rainExpected);
 
                     if (item.data.next_1_hours?.summary?.symbol_code) {
                         result.symbolCode.push(item.data.next_1_hours.summary.symbol_code);

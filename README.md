@@ -323,7 +323,7 @@ For more details and examples, see [doc/STYLES.md][styledoc-url].
 This card fetches weather data from the Met.no API or from a Home Assistant weather entity.  
 If no coordinates or entity are specified, it will use your Home Assistant's configured location.
 
-The card uses the "complete" API endpoint to retrieve precipitation probability data, which allows visualization of precipitation uncertainty.
+The card uses the "complete" API endpoint. Where met.no gives no precipitation range (only the hourly part inside the Nordic area has one), the lighter bar behind the rain bar is a *probability band* derived from the chance of precipitation: the lower edge is the expected amount × probability, the upper edge the expected amount ÷ probability (probability floored at 40 %). The same applies to weather entities that supply `precipitation_probability` but no min/max. It is a visual estimate of uncertainty, not a forecast value.
 
 ### Forecast fields the card uses
 

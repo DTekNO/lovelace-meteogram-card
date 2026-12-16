@@ -1,4 +1,5 @@
 import {ForecastData} from "./weather-api";
+import {probabilityBand} from "./precip";
 
 export class WeatherEntityAPI {
     hass: any;
