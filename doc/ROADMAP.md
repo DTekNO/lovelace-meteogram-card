@@ -359,18 +359,11 @@ Work: parse all three intervals into separate series, pick one from the configur
 (or let the user tap to change), and rescale. The chart already redraws cleanly on a
 config change, so the plumbing is the work rather than the rendering.
 
-## Phases 2 & 3 — Current-conditions header and header imagery
+## Phases 2 & 3 — Current-conditions header and header imagery · **dropped**
 
-A header bar showing current temperature and conditions, over a per-condition gradient
-background with day/night variants; photographic or generated imagery floated as a later
-upgrade.
-
-Still wanted, but the 800 lines on `next-gen` are a starting point at best. They were
-written against a card that has since changed shape, and the card now has a strict
-layout model (`layout.ts`) that has to be told about any new band — a header added
-without it will reopen the class of bug that #24 and #46 belong to.
-
-Sequence it after Phase 4, and budget for rewriting rather than porting.
+Dropped by the owner (December 2026): it was an early experiment they no longer want.
+The unmerged `next-gen` branch that held the sketch can be discarded. Nothing in the
+card depends on it.
 
 ## Phase 1 — Remove the grid and axes · **superseded**
 
@@ -383,11 +376,9 @@ plot rectangle from them, and both #24 and #46 were sizing bugs in that code. Re
 axes is a change to the geometry model, not a rendering change. `test/layout.test.ts` and
 `test/geometry.mjs` are the safety net; the byte-level snapshot will legitimately change.
 
-## Phase 6 — Cloud cover, once the header exists
+## Phase 6 — Cloud cover · **moot**
 
-Whether the cloud band is redundant once a header illustration shows conditions. Cannot
-be judged until Phase 3 exists. Keep the data either way — the band is cheap and some
-users read it directly.
+This waited on the header (Phases 2/3), which is dropped. The cloud band stays as it is.
 
 ## Phase 7 — A readout at a point · [#31](https://github.com/DTekNO/lovelace-meteogram-card/issues/31)
 
@@ -459,9 +450,8 @@ every feature has to accommodate, and it is the first thing to check in any new 
    a parallel feature. In-place labels need few points.
 3. **The clean look** — icons and temperature labels, then pressure, then wind. Sequenced
    internally by the icon decision, which blocks the temperature work.
-4. **Phases 2/3 — header.** Largest, touches the layout model, and the pressure trend
-   probably wants to live in it — so it may pull earlier once pressure is decided.
-5. **Phase 6 — cloud cover.** Decide after the header exists.
+4. ~~Phases 2/3 — header~~ and ~~Phase 6 — cloud cover~~: dropped (see above). The
+   pressure trend therefore needs a home other than a header.
 
 **Phase 7 — the readout** sits outside that sequence and could come first. It is
 independent of everything above, it is the one item requested by a user rather than
