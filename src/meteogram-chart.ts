@@ -1,49 +1,13 @@
-import * as d3 from 'd3';
-import { trnslt } from "./translations";
 import { mapHaConditionToMetnoSymbol } from "./weather-entity";
-import { ANIMATION_MS, type BandArgs, type ChartCtx } from "./bands/shared";
+import { type BandArgs, type ChartCtx } from "./bands/shared";
 import { drawTemperatureLine } from "./bands/temperature";
 import { drawCloudBand } from "./bands/cloud";
 import { drawPressureLine } from "./bands/pressure";
 import { drawRainBars } from "./bands/rain";
 import { drawWindBand } from "./bands/wind";
 import { drawWeatherIcons } from "./bands/icons";
-import { createTooltip } from "./tooltip";
-import { isDaylightAt, sunEventsBetween } from "./solar";
+import { drawSunStrip } from "./bands/sun-strip";
 
-/**
- * Sunrise and sunset marks for the day/night strip.
- *
- * Material Design Icons weather-sunset-up and weather-sunset-down (Apache-2.0, from
- * github.com/Templarian/MaterialDesign), inlined as path data.
- *
- * Home Assistant ships these icons, and the strip originally asked for them through
- * ha-icon. On iPad they did not appear at all: WebKit does not reliably paint a custom
- * element with its own shadow DOM inside a foreignObject inside an SVG. The times beside
- * them rendered, and so did the weather icons — which use the same foreignObject but
- * inject plain markup into a div rather than mounting a component. So foreignObject is
- * fine; ha-icon inside one is not.
- *
- * A path has no such problem: it is ordinary SVG that every renderer draws, it takes its
- * colour from the stylesheet like everything else here, and it costs 1.2 KB. There is no
- * longer a second route to go wrong on a device nobody can attach a debugger to.
- *
- * Both replace the \u2600 and \u263D characters the strip used to draw. Those name the
- * sun and the moon, where what the mark means is the moment one rises or sets: a
- * horizon with an arrow through it says that, and a crescent does not.
- *
- * Both are on the standard 24x24 MDI viewBox and are scaled at draw time.
- */
-const MDI_VIEWBOX = 24;
-const MDI_SUNRISE = "M3,12H7A5,5 0 0,1 12,7A5,5 0 0,1 17,12H21A1,1 0 0,1 22,13A1,1 0 0,1 21,14H3A1,1 0 0,1 2,13A1,1 0 0,1 3,12M15,12A3,3 0 0,0 12,9A3,3 0 0,0 9,12H15M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M12.71,16.3L15.82,19.41C16.21,19.8 16.21,20.43 15.82,20.82C15.43,21.21 14.8,21.21 14.41,20.82L12,18.41L9.59,20.82C9.2,21.21 8.57,21.21 8.18,20.82C7.79,20.43 7.79,19.8 8.18,19.41L11.29,16.3C11.5,16.1 11.74,16 12,16C12.26,16 12.5,16.1 12.71,16.3Z";
-const MDI_SUNSET = "M3,12H7A5,5 0 0,1 12,7A5,5 0 0,1 17,12H21A1,1 0 0,1 22,13A1,1 0 0,1 21,14H3A1,1 0 0,1 2,13A1,1 0 0,1 3,12M15,12A3,3 0 0,0 12,9A3,3 0 0,0 9,12H15M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M12.71,20.71L15.82,17.6C16.21,17.21 16.21,16.57 15.82,16.18C15.43,15.79 14.8,15.79 14.41,16.18L12,18.59L9.59,16.18C9.2,15.79 8.57,15.79 8.18,16.18C7.79,16.57 7.79,17.21 8.18,17.6L11.29,20.71C11.5,20.9 11.74,21 12,21C12.26,21 12.5,20.9 12.71,20.71Z";
-
-
-/** Substitute {name} placeholders; trnslt returns a plain string with no
- *  interpolation of its own, so the caller fills them in. */
-function fill(template: string, vars: Record<string, string>): string {
-    return template.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
-}
 // meteogram-chart.ts
 // Handles all SVG/D3 chart rendering for MeteogramCard
 
@@ -64,6 +28,8 @@ export class MeteogramChart implements ChartCtx {
 
     drawWindBand(...a: BandArgs<typeof drawWindBand>) { return drawWindBand(this, ...a); }
 
+    drawSunStrip(...a: BandArgs<typeof drawSunStrip>) { return drawSunStrip(this, ...a); }
+
     drawRainBars(...a: BandArgs<typeof drawRainBars>) { return drawRainBars(this, ...a); }
 
     drawPressureLine(...a: BandArgs<typeof drawPressureLine>) { return drawPressureLine(this, ...a); }
@@ -71,22 +37,6 @@ export class MeteogramChart implements ChartCtx {
     drawCloudBand(...a: BandArgs<typeof drawCloudBand>) { return drawCloudBand(this, ...a); }
 
     drawTemperatureLine(...a: BandArgs<typeof drawTemperatureLine>) { return drawTemperatureLine(this, ...a); }
-
-    /**
-     * Day/night strip along the top of the chart.
-     *
-     * Drawn as a continuous band rather than a marker per event. A meteogram can span
-     * ten days, which is around eighteen sunrises and sunsets; as vertical rules those
-     * become a thicket, and they would also be indistinguishable from the day-boundary
-     * lines, which are already dashed. A band shows the whole structure at a glance and
-     * degrades correctly inside the polar circles, where there is no event to mark at
-     * all and the honest answer is a strip that is entirely light or entirely dark.
-     *
-     * It sits between the date labels and the top border, so each day's light and dark
-     * hours read directly beneath the day they belong to.
-     */
-    /** How long an animated change takes. */
-    private static readonly ANIM_MS = ANIMATION_MS;
 
     /**
      * Whether this draw should move things or just place them.
@@ -102,271 +52,6 @@ export class MeteogramChart implements ChartCtx {
             && !this.card._remountDraw;
     }
 
-    drawSunStrip(
-        svg: any,
-        time: Date[],
-        x: any,
-        margin: any,
-        chartWidth: number,
-        latitude: number,
-        longitude: number,
-        stripHeight: number,
-        stripY: number,
-        locale: string = "en",
-        timeOptions: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" }
-    ) {
-        const N = time.length;
-        if (N < 2) return;
-
-        const first = time[0];
-        const last = time[N - 1];
-
-        // Index-to-pixel is not linear in time: met.no is hourly for the first days and
-        // six-hourly after, so an event has to be interpolated within its own bracket.
-        const timeToX = (t: Date): number => {
-            const ms = t.getTime();
-            if (ms <= first.getTime()) return x(0);
-            if (ms >= last.getTime()) return x(N - 1);
-            for (let i = 1; i < N; i++) {
-                const t1 = time[i].getTime();
-                if (t1 >= ms) {
-                    const t0 = time[i - 1].getTime();
-                    const f = t1 === t0 ? 0 : (ms - t0) / (t1 - t0);
-                    return x(i - 1) + f * (x(i) - x(i - 1));
-                }
-            }
-            return x(N - 1);
-        };
-
-        const events = sunEventsBetween(first, last, latitude, longitude);
-
-        // Boundaries of alternating light and dark runs across the whole window.
-        const bounds: Date[] = [first, ...events.map((e) => e.at), last];
-        // Absolute, from the layout. Deriving it from margin.top here is exactly the
-        // second frame of reference that made adding this band painful the first time.
-        const y = stripY;
-
-        const group = svg.append("g").attr("class", "sun-strip");
-
-        // The strip is 10px tall, which is far below a usable touch target, so the tap
-        // areas reach up over the glyph row and a little into the plot. Invisible, so
-        // they cost nothing visually.
-        const TAP_ABOVE = 12;
-        const TAP_BELOW = 6;
-
-        // Tap-to-show panel: the shared one (tooltip.ts), clamped to the plot so a run at
-        // either end of the window stays readable.
-        const tip = createTooltip(group, {
-            cls: "sun-strip-tip",
-            left: margin.left,
-            right: margin.left + chartWidth,
-        });
-        const hideTip = () => tip.hide();
-
-        // Tapping the open target again closes it — the only dismissal gesture that is
-        // discoverable without adding a close button to a 10px strip.
-        const showTip = (key: string, label: string, cx: number) => {
-            tip.show(key, label, cx, y + stripHeight + 4);
-        };
-
-        // Resolved once per draw rather than once per run.
-        //
-        // trnslt tries hass.localize, then a resources lookup, then a linear scan of the
-        // locale table with a fresh toLowerCase on every call. At the widest window that
-        // ran it around forty times for eight distinct strings, all of which are
-        // constant for the whole draw. The clock is the same story: a bare
-        // toLocaleTimeString builds an Intl formatter per call, where one formatter
-        // reused across the strip does not.
-        const clockFmt = new Intl.DateTimeFormat(locale, timeOptions);
-        const clock = (d: Date) => clockFmt.format(d);
-        const t = (key: string, english: string) =>
-            trnslt(this.card.hass, `ui.card.meteogram.sun.${key}`, english);
-        // Whole phrases rather than a noun plus a stitched-on "until"/"from". Composing
-        // those assumes noun-then-phrase word order holds in every language, which is
-        // not a safe bet; a full template lets a translator put the pieces wherever
-        // their language wants them.
-        const runLabel: Record<string, string> = {
-            daylight_range: t("daylight_range", "Daylight {start} – {end}"),
-            daylight_until: t("daylight_until", "Daylight until {end}"),
-            daylight_from: t("daylight_from", "Daylight from {start}"),
-            night_range: t("night_range", "Night {start} – {end}"),
-            night_until: t("night_until", "Night until {end}"),
-            night_from: t("night_from", "Night from {start}"),
-        };
-        const eventLabel: Record<string, string> = {
-            sunrise: t("sunrise", "Sunrise {time}"),
-            sunset: t("sunset", "Sunset {time}"),
-        };
-
-        for (let i = 0; i < bounds.length - 1; i++) {
-            const a = bounds[i];
-            const b = bounds[i + 1];
-            if (b.getTime() <= a.getTime()) continue;
-            // Classify by the middle of the run, so a boundary landing exactly on an
-            // event cannot flip the answer.
-            const mid = new Date((a.getTime() + b.getTime()) / 2);
-            const daylight = isDaylightAt(mid, latitude, longitude);
-            const x0 = margin.left + timeToX(a);
-            const x1 = margin.left + timeToX(b);
-            const rect = group.append("rect")
-                .attr("class", daylight ? "sun-strip-day" : "sun-strip-night")
-                .attr("x", x0)
-                .attr("y", y)
-                .attr("width", Math.max(0, Math.min(x1, margin.left + chartWidth) - x0))
-                .attr("height", stripHeight);
-
-            // A native <title> rather than a bespoke tooltip: it needs no event
-            // handling, survives being re-rendered, and behaves the way the browser and
-            // the platform's assistive technology already expect.
-            //
-            // The first and last runs are cut off by the forecast window rather than by
-            // an event, so say so instead of implying the sun did something then.
-            const startsAtEvent = i > 0;
-            const endsAtEvent = i < bounds.length - 2;
-            const kind = daylight ? "daylight" : "night";
-            const shape =
-                startsAtEvent && endsAtEvent ? "range"
-                : endsAtEvent ? "until"
-                : startsAtEvent ? "from"
-                : "range";
-            const label = fill(runLabel[`${kind}_${shape}`],
-                               { start: clock(a), end: clock(b) });
-            rect.append("title").text(label);
-
-            // A <title> is a hover tooltip, and hover does not exist on the wall tablet
-            // this card usually lives on. The same text is reachable by tapping.
-            const xEnd = Math.min(x1, margin.left + chartWidth);
-            const hit = group.append("rect")
-                .attr("class", "sun-strip-hit")
-                .attr("x", x0)
-                .attr("y", y - TAP_ABOVE)
-                .attr("width", Math.max(0, xEnd - x0))
-                .attr("height", stripHeight + TAP_ABOVE + TAP_BELOW)
-                .on("click", (event: any) => {
-                    event.stopPropagation();
-                    showTip(`seg${i}`, label, (x0 + xEnd) / 2);
-                });
-            // The target covers the run it belongs to, so it has to carry the same
-            // title. Without this it swallows the pointer and the hover tooltip stops
-            // working — the run underneath is never the topmost element any more.
-            hit.append("title").text(label);
-        }
-
-        // Midnight ticks, taking over from the day-boundary overshoot the strip
-        // displaced. Drawn inside the strip rather than above it, so the band stays one
-        // object rather than growing spines.
-        // Local midnight, which is what a reader means by "midnight". Date.UTC put the
-        // tick at 00:00 UTC — two hours late in Norwegian summer time, and wrong by the
-        // offset everywhere else. Stepping a whole day at a time would also drift across
-        // a daylight-saving boundary, so each day is constructed from its own date parts.
-        const midnightsFrom = new Date(first.getFullYear(), first.getMonth(), first.getDate());
-        for (let d = new Date(midnightsFrom); d <= last; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-            const midnight = d;
-            if (midnight < first || midnight > last) continue;
-            const mx = margin.left + timeToX(midnight);
-            group.append("line")
-                .attr("class", "sun-strip-tick")
-                .attr("x1", mx).attr("x2", mx)
-                .attr("y1", y).attr("y2", y + stripHeight);
-        }
-
-        // A mark per event, but only where there is room, and how much is written
-        // depends on how much room there is.
-        //
-        // This card usually lives on a wall tablet, where the reader glances rather than
-        // interacts, so the time is printed beside the glyph whenever it fits: no tap,
-        // no hover, just there. Below that width the glyph alone still marks the event
-        // and the time stays a tap away, and below *that* the strip's own light and dark
-        // runs still read on their own. Three tiers, degrading in that order.
-        // Room is measured per event, against its closest neighbour, not as one average
-        // across the window. The x scale is by index and met.no is hourly for the first
-        // days and six-hourly after, so a day at the far end occupies a quarter of the
-        // width a day at the near end does. An average reports plenty of room while the
-        // far-end labels overlap; the minimum of the two adjacent gaps does not, and it
-        // lets the roomy near end keep its times while the crowded end gives them up.
-        const xs = events.map((e) => timeToX(e.at));
-        const roomAt = (i: number) => Math.min(
-            i > 0 ? xs[i] - xs[i - 1] : Number.POSITIVE_INFINITY,
-            i < xs.length - 1 ? xs[i + 1] - xs[i] : Number.POSITIVE_INFINITY
-        );
-        const GLYPH_SPACING = 34;
-        // Clear air required between two neighbouring marks.
-        const LABEL_GAP = 6;
-        const ICON = 16;
-        const ICON_GAP = 2;
-        {
-            events.forEach((e, gi) => {
-                const room = roomAt(gi);
-                if (room < GLYPH_SPACING) return;
-                const gx = margin.left + timeToX(e.at);
-                const glyphLabel = fill(eventLabel[e.type], { time: clock(e.at) });
-
-                // Icon and time are laid out inside one group, so the pair can be
-                // measured and centred as a unit.
-                // Typed on the group so the stylesheet can colour rise and set apart:
-                // the two mdi icons differ only by the direction of a small arrow,
-                // which is not readable at this size.
-                const mark = group.append("g")
-                    .attr("class", "sun-strip-glyph "
-                        + (e.type === "sunrise" ? "sun-strip-rise" : "sun-strip-set"));
-                mark.append("title").text(glyphLabel);
-                mark.append("path")
-                    .attr("d", e.type === "sunrise" ? MDI_SUNRISE : MDI_SUNSET)
-                    .attr("transform", `scale(${ICON / MDI_VIEWBOX})`);
-
-                // Written with the time, then measured and dropped back to the icon
-                // alone if the pair does not fit. Measuring beats a pixel threshold
-                // guessed from the English 24-hour form: "5:51 AM" is wider, and a
-                // translator cannot be expected to keep to a width nobody told them of.
-                const text = mark.append("text")
-                    .attr("class", "sun-strip-glyph-timed")
-                    .attr("x", ICON + ICON_GAP)
-                    .attr("y", ICON * 0.78)
-                    .text(clock(e.at));
-                const textW = (text.node() as SVGTextElement).getComputedTextLength();
-                // Marks are centred on their event, so two neighbours each reach half
-                // their width toward each other: they clear when the gap covers one
-                // whole mark plus a margin.
-                const withTime = ICON + ICON_GAP + textW + LABEL_GAP <= room;
-                if (!withTime) text.remove();
-                const total = withTime ? ICON + ICON_GAP + textW : ICON;
-
-                // An event near either end would otherwise have half its mark outside
-                // the plot. Nudged inward instead: the run boundary underneath still
-                // marks the exact moment, so the mark may drift from it slightly
-                // without misleading anyone.
-                const half = total / 2;
-                const cx = Math.max(margin.left + half,
-                                    Math.min(gx, margin.left + chartWidth - half));
-                mark.attr("transform", `translate(${cx - half},${y - 2 - ICON})`);
-
-                // Added after the run targets, so a tap near an event reports the
-                // event's own time rather than the run it happens to fall inside.
-                const hitHalf = Math.max(14, half);
-                group.append("rect")
-                    .attr("class", "sun-strip-hit")
-                    .attr("x", gx - hitHalf)
-                    .attr("y", y - TAP_ABOVE)
-                    .attr("width", hitHalf * 2)
-                    .attr("height", stripHeight + TAP_ABOVE + TAP_BELOW)
-                    .on("click", (event: any) => {
-                        event.stopPropagation();
-                        showTip(`evt${gi}`, glyphLabel, gx);
-                    })
-                    .append("title").text(glyphLabel);
-            });
-        }
-
-        // Drawn last so the panel is never hidden behind a segment or glyph added after
-        // it. Namespaced so it cannot clobber another handler on the same svg.
-        tip.raise();
-        // The root svg, not the group this drawer was handed. Since each drawer got its
-        // own layer, `svg` here is that layer — attaching the dismissal to it meant a
-        // tap anywhere else on the chart no longer closed the panel, because it never
-        // reached this element.
-        const rootNode = svg.node()?.ownerSVGElement ?? svg.node();
-        d3.select(rootNode).on("click.sunstrip", hideTip);
-    }
 
     drawGridOutline(chart: any) {
         chart.append("line")
