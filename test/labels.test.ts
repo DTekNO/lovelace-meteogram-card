@@ -57,6 +57,11 @@ describe("placeLabels", () => {
   });
   it("drops a label when it fits nowhere", () => {
     const wall: Box[] = [{ x: 0, y: 0, w: 600, h: 200 }];
-    expect(placeLabels([{ i: 0, kind: "now", value: 5 }], px, py, wall, bounds, tw)).toEqual([]);
+    expect(placeLabels([{ i: 0, kind: "high", value: 5 }], px, py, wall, bounds, tw)).toEqual([]);
+  });
+
+  it("keeps the current value even over an icon, as a last resort", () => {
+    const wall: Box[] = [{ x: 0, y: 0, w: 600, h: 200 }];
+    expect(placeLabels([{ i: 0, kind: "now", value: 5 }], px, py, wall, bounds, tw)).toHaveLength(1);
   });
 });

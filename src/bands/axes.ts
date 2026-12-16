@@ -1,15 +1,8 @@
+import { WIND_TO_HOUR_LABEL } from "../layout";
 import { ANIMATION_MS, type ChartCtx } from "./shared";
 
-/**
- * Phase 5.1: the card has no outer frame. Kept as a function so a frame left by an
- * earlier draw (the layer persists) is removed.
- */
-export function drawGridOutline(_ctx: ChartCtx, chart: any) {
-    chart.selectAll("line.line").remove();
-}
-
 export function drawBottomHourLabels(ctx: ChartCtx, svg: any, time: Date[], margin: any, x: any, windBandHeight: number, _width: number) {
-    const hourLabelY = margin.top + ctx.card._chartHeight + (ctx.card._pressureBand ?? 0) + windBandHeight + 15;
+    const hourLabelY = margin.top + ctx.card._chartHeight + (ctx.card._pressureBand ?? 0) + windBandHeight + WIND_TO_HOUR_LABEL;
     
     // Detect transition from hourly to 6-hourly data
     let transitionIdx = time.length;
@@ -334,7 +327,7 @@ function moveLabels(ctx: ChartCtx, existing: any, x: (d: any, i: number) => numb
     }
 }
 
-export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, _d3: any, x: any, _yTemp: any, _N: number, margin: any, dayStarts: number[], tickOvershoot: number = 12) {
+export function drawChartGrid(ctx: ChartCtx, svg: any, x: any, margin: any, dayStarts: number[], tickOvershoot: number = 12) {
     // Day boundary ticks. They normally poke 12px above the top line to mark
     // midnight; with the sun strip enabled that space belongs to the strip, which
     // marks midnight itself, so the caller passes 0 and the tick stops at the line.
@@ -353,10 +346,6 @@ export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, _d3: any, x: 
     // `.day-tic` rule using --meteogram-grid-color. They used to be set inline here
     // as #1a237e, and an inline attribute beats the rule — so the variable existed,
     // was documented, and did nothing.
-
-    // Phase 5.1/5.2: no value axes and no grid, only the faint day separators above.
-    // Earlier draws of the same layer may have left them behind.
-    chart.selectAll(":scope > g.temperature-axis, :scope > g.grid, :scope > g.xgrid").remove();
 }
 
  /**

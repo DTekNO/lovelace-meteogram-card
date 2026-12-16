@@ -218,7 +218,7 @@ console.log(`  icons: ${icons.count} boxes, sample kept ${icons.kept}, `
 const iconsOk = icons.kept && icons.hourUnchanged && icons.moved
   && icons.frames > 5 && icons.maxDivs <= 1;
 
-// Axes, grid, date and hour labels, legends: the elements persist across a redraw and
+// Axes, grid, date and hour labels (and no legend): the elements persist across a redraw and
 // none accumulate. Counts are compared before and after ten redraws.
 await page.click("#reset"); await page.waitForTimeout(1500);
 const axes = await page.evaluate(async () => {
@@ -238,26 +238,23 @@ const axes = await page.evaluate(async () => {
   const before = snap();
   const hourSample = root().querySelector("text.bottom-hour-label");
   const dateSample = root().querySelector("text.top-date-label");
-  const legendSample = root().querySelector("text.legend");
   for (let i = 0; i < 10; i++) {
     document.getElementById("step").click();
     await new Promise(x => setTimeout(x, 300));
   }
   await settle();
   return { before, after: snap(),
-    // The window slides, so a sample hour may have left; the legend and axis never do.
-    legendKept: legendSample?.isConnected === true,
     sampleNodes: !!hourSample && !!dateSample };
 });
 // The number of days in view can differ by one between the two (the window start moves
 // with the clock), so the day counts are compared with each other, not with "before".
 const stable = (x) => x.tic === x.date && x.tic <= 5 && x.xgrid === 0;
 const axesOk = stable(axes.before) && stable(axes.after)
-  && axes.before.hour === axes.after.hour && axes.before.legend === axes.after.legend
-  && axes.legendKept && axes.before.legend >= 1 && axes.before.axis === 0
+  && axes.before.hour === axes.after.hour && axes.before.legend === 0
+  && axes.after.legend === 0 && axes.before.axis === 0
   && axes.before.grid === 0 && axes.before.xg === 0 && axes.before.outline === 0;
 console.log("  axes/labels/legends:", JSON.stringify(axes.before), "->", JSON.stringify(axes.after),
-  axesOk ? "(stable)" : "(CHANGED)", "legend kept", axes.legendKept);
+  axesOk ? "(stable)" : "(CHANGED)");
 
 // prefers-reduced-motion: with it on, a step places everything outright, so the rain bar
 // passes through no intermediate heights even though `animate` is on.

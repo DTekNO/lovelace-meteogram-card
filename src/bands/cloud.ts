@@ -1,8 +1,7 @@
 import * as d3 from "../d3-lite";
-import { trnslt } from "../translations";
-import { persistentLegend, persistentPath, type ChartCtx } from "./shared";
+import { persistentPath, type ChartCtx } from "./shared";
 
-export function drawCloudBand(ctx: ChartCtx, chart: any, cloudCover: (number|null)[], N: number, x: any, legendX?: number, legendY?: number) {
+export function drawCloudBand(ctx: ChartCtx, chart: any, cloudCover: (number|null)[], N: number, x: any) {
     // Filter out nulls for cloudCover array
     const cloudFiltered = cloudCover.map(c => c ?? 0);
     const bandTop = ctx.card._chartHeight * 0.01;
@@ -14,13 +13,9 @@ export function drawCloudBand(ctx: ChartCtx, chart: any, cloudCover: (number|nul
     for (let i = N - 1; i >= 0; i--) {
         cloudBandPoints.push([x(i), bandTop + (bandHeight / 2) * (1 + cloudFiltered[i] / 100)]);
     }
-    // Still cleared by hand: the legend below is built fresh each draw.
-    chart.selectAll(":scope > *:not(path.cloud-area):not(text.legend)").remove();
+    chart.selectAll(":scope > *:not(path.cloud-area)").remove();
     persistentPath(ctx, chart, "cloud-area", d3.line()
         .x((d: [number, number]) => d[0])
         .y((d: [number, number]) => d[1])
         .curve(d3.curveLinearClosed)(cloudBandPoints) ?? "");
-    // Render legend if legendX and legendY are provided
-    persistentLegend(chart, "legend-cloud", legendX, legendY,
-        trnslt(ctx.card.hass, "ui.card.meteogram.attributes.cloud_coverage", "Cloud Cover") + ` (%)`);
 }

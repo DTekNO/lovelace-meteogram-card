@@ -1,6 +1,5 @@
-import { trnslt } from "../translations";
 import { precipSlots, parseRadius, type PrecipSlot } from "../precip";
-import { ANIMATION_MS, persistentLegend, type ChartCtx } from "./shared";
+import { ANIMATION_MS, type ChartCtx } from "./shared";
 
 /** Corner radius of the rain bars, from --meteogram-rain-bar-radius (default 3px). */
 export function rainRadius(ctx: ChartCtx): number {
@@ -17,9 +16,7 @@ export function drawRainBars(ctx: ChartCtx,
     time: Date[],
     x: any,
     yPrecip: any,
-    dx: number,
-    legendX?: number,
-    legendY?: number
+    dx: number
 ) {
     // Each bar spans its own slot, whose width follows the slot's time span: 6 h slots
     // are wider than 1 h ones. Evenly spaced slots all use dx exactly, as before.
@@ -163,8 +160,4 @@ export function drawRainBars(ctx: ChartCtx,
         .attr("text-anchor", "middle")
         .text((d: any) => d.labelText)
         .attr("opacity", (d: any) => rainLabelsToShow.has(d.index) ? 1 : 0);
-
-    // Add precipitation legend if coordinates are provided
-    persistentLegend(chart, "legend-rain", legendX, legendY,
-        trnslt(ctx.card.hass, "ui.card.meteogram.attributes.precipitation", "Precipitation") + ` (${ctx.card.getSystemPrecipitationUnit()})`);
 }

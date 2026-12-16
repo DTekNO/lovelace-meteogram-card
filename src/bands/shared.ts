@@ -54,19 +54,5 @@ export function persistentPath(ctx: ChartCtx, parent: any, cls: string, d: strin
     return sel;
 }
 
-/**
- * A legend entry that survives redraws: created once, then moved and re-worded in place.
- * Without a position (no legend row in this layout) any earlier one is removed.
- */
-export function persistentLegend(parent: any, cls: string, x: number | undefined, y: number | undefined, text: string): void {
-    const sel = parent.select(`:scope > text.${cls}`);
-    if (x === undefined || y === undefined) { sel.remove(); return; }
-    const t = sel.empty()
-        ? parent.append("text").attr("class", `legend ${cls}`)
-            .attr("x", x).attr("y", y).attr("text-anchor", "start")
-        : sel.attr("x", x).attr("y", y);
-    t.text(text);
-}
-
 /** The arguments of a band drawer after its leading context. */
 export type BandArgs<F> = F extends (ctx: ChartCtx, ...args: infer A) => any ? A : never;

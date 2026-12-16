@@ -5,6 +5,19 @@ All notable changes to the Meteogram Card will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- One type scale: `--meteogram-label-font-size` is the base, smaller labels are 85 % of it.
+- No legend row (the readout names the series); date labels and plot sit closer together,
+  so the plot is taller. `display_mode: full` and `core` now look the same.
+
+### Removed
+
+- The legend and value-axis drawing code. `--meteogram-legend-font-size` and
+  `--meteogram-tick-font-size` are accepted and ignored.
+
 ## [2026.11.2] - 2026.11.07
 
 ### Fixed

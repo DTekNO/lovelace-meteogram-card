@@ -6,7 +6,7 @@ import { drawPressureLine } from "./bands/pressure";
 import { drawRainBars } from "./bands/rain";
 import { drawWindBand } from "./bands/wind";
 import { drawWeatherIcons } from "./bands/icons";
-import { drawGridOutline, drawBottomHourLabels, drawChartGrid, drawDateLabels } from "./bands/axes";
+import { drawBottomHourLabels, drawChartGrid, drawDateLabels } from "./bands/axes";
 import { drawTemperatureLabels } from "./bands/temp-labels";
 import { drawPressureStrip } from "./bands/pressure-strip";
 import { drawSunStrip } from "./bands/sun-strip";
@@ -38,7 +38,6 @@ export class MeteogramChart implements ChartCtx {
         this.card = cardInstance;
     }
 
-    drawGridOutline(...a: BandArgs<typeof drawGridOutline>) { return drawGridOutline(this, ...a); }
 
     drawBottomHourLabels(...a: BandArgs<typeof drawBottomHourLabels>) { return drawBottomHourLabels(this, ...a); }
 

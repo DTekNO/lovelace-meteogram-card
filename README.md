@@ -63,8 +63,6 @@ Multiple entities can be cached and retrieved independently.
 
 ### Met.no API Mode
 - `meteogram-label-font-size`
-- `meteogram-legend-font-size`
-- `meteogram-tick-font-size`
 - `meteogram-cloud-color`
 - `meteogram-grid-color`
 - `meteogram-pressure-line-color`
@@ -137,6 +135,13 @@ Below are the main configuration options for the Meteogram Card:
 | styles              | object   | {{}}             | Custom CSS variables for card styling (see below)                                                 |
 
 ### Option Notes
+
+- `meteogram-legend-font-size` and `meteogram-tick-font-size` no longer do anything: the legend
+  row and the value axes are gone (the point readout names each series). They are accepted
+  and ignored. `meteogram-label-font-size` is now the one base size; the smaller labels
+  (temperature values, wind gusts) are 85 % of it.
+- `display_mode: "full"` and `"core"` now look the same, since the only thing that told them
+  apart was the legend row.
 
 - `show_precipitation` replaces the older `show_rain`. `show_rain` is no longer read: a
   configuration still carrying it is accepted without complaint and simply has no effect,
@@ -275,13 +280,11 @@ styles:
   meteogram-grid-color: "#1976d2"
 ```
 
-**Example: Change font size for labels, legends, and axis ticks**
+**Example: Change the font size**
 ```yaml
 type: custom:meteogram-card
 styles:
-  meteogram-label-font-size: "18px"      # Axis labels, date/hour/rain labels
-  meteogram-legend-font-size: "16px"     # Legend text
-  meteogram-tick-font-size: "15px"       # Y axis tick text
+  meteogram-label-font-size: "18px"      # The base size; every label in the chart follows it
 ```
 
 **Example: Customize rain bar, temperature line, pressure line, wind barb colors, and rain label text**
@@ -324,8 +327,6 @@ This will apply the dark mode colors only when Home Assistant is in dark mode, f
 You can override the following CSS variables via the `styles` option or your theme YAML (without the `--` prefix):
 
 - `meteogram-label-font-size`
-- `meteogram-legend-font-size`
-- `meteogram-tick-font-size`
 - `meteogram-cloud-color`
 - `meteogram-grid-color`
 - `meteogram-pressure-line-color`
@@ -451,8 +452,6 @@ The following are the default CSS variables for the card. You can override these
   --meteogram-cloud-color: #b0bec5;
   --meteogram-wind-barb-color: #1976d2;
   --meteogram-label-font-size: 13px;
-  --meteogram-legend-font-size: 14px;
-  --meteogram-tick-font-size: 13px;
   --meteogram-axis-label-color: #000;
   --meteogram-timescale-color: #ffb300;
 }

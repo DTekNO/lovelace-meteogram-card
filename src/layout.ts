@@ -4,35 +4,28 @@
  * This exists because the positions were previously computed in four places, in two
  * different coordinate systems, from constants that did not reconcile with each other:
  *
- *   - legends at `y: -45` *inside* the group translated by margin.top, so they move
- *     with the plot;
- *   - date labels at `margin.top - 30`, in absolute terms, so they do not;
+ *   - date labels at `margin.top - 30`, in absolute terms;
  *   - `margin.top` hardcoded to 70 / 50 / 10 per display mode, unrelated to what is
  *     actually above the plot;
- *   - `_chartHeight` subtracting a magic 60 as a stand-in for the space those two rows
+ *   - `_chartHeight` subtracting a magic 60 as a stand-in for the space those rows
  *     occupy — a number connected to nothing else.
  *
  * The practical cost: inserting one new band above the plot required a compensation for
- * the date labels, then a second for the legends when they landed on top of the labels.
- * A third band would have needed a third. Every position returned here is **absolute**,
+ * the date labels, then a second for whatever landed on top of them. Every position returned here is **absolute**,
  * measured from the top of the SVG, so a caller cannot get the frame of reference wrong.
  *
- * The constants reproduce today's rendering exactly, quirks included; they are named so
- * the quirks can be argued with separately from the refactor that exposed them.
+ * Phase 5.6: there is no legend row (the readout names the series) and the rows are
+ * packed tighter than before; the constants are named so each can be argued with alone.
  */
 
-/** Vertical space the legend row occupies when present. */
-const LEGEND_BAND = 20;
-/** Baseline of the legend text, from the top of the SVG. */
-const LEGEND_BASELINE = 25;
 /** Vertical space the date-label row occupies when present. */
 const DATE_BAND = 20;
 /** Gap between the date-label baseline and the top border of the plot. */
-const DATE_TO_PLOT = 30;
+const DATE_TO_PLOT = 24;
 /** Top margin when there is nothing above the plot at all. */
 const BARE_TOP = 10;
 /** Gap between the bottom of the wind band and the hour-label baseline. */
-const WIND_TO_HOUR_LABEL = 15;
+export const WIND_TO_HOUR_LABEL = 14;
 /** The strip's own height. It sits flush on the plot border, so its top edge is this
  *  far above marginTop and the rest of the reserved band is clear air above it. */
 const SUN_STRIP_ON_BORDER = 10;
@@ -64,7 +57,6 @@ const HOUR_LABEL_BAND = WIND_TO_HOUR_LABEL + 5;
 export interface LayoutInput {
   /** Height available to the chart, in pixels. */
   height: number;
-  hasLegends: boolean;
   hasDateLabels: boolean;
   /** Height of the wind barb band, or 0 when wind is unavailable or hidden. */
   windBand: number;
@@ -78,8 +70,6 @@ export interface Layout {
   /** Top of the plot area; the y of the group transform. */
   marginTop: number;
   plotHeight: number;
-  /** Absolute baseline of the legend row, or null when there is none. */
-  legendY: number | null;
   /** Absolute baseline of the date-label row, or null when there is none. */
   dateLabelY: number | null;
   /** Absolute top edge of the day/night strip, or null when it is off. */
@@ -99,12 +89,11 @@ export interface Layout {
 
 export function chartLayout(input: LayoutInput): Layout {
   const {
-    height, hasLegends, hasDateLabels, windBand,
+    height, hasDateLabels, windBand,
   } = input;
   const sunBand = input.sunBand ?? 0;
   const pressureBand = input.pressureBand ?? 0;
 
-  const legendBand = hasLegends ? LEGEND_BAND : 0;
   const dateBand = hasDateLabels ? DATE_BAND : 0;
 
   // With nothing above it the plot starts near the top; otherwise the rows stack and the
@@ -113,11 +102,10 @@ export function chartLayout(input: LayoutInput): Layout {
   // already provides it in the other.
   const markBand = sunBand && !hasDateLabels ? SUN_MARK_BAND : 0;
   const marginTop = hasDateLabels
-    ? legendBand + dateBand + DATE_TO_PLOT + sunBand
+    ? dateBand + DATE_TO_PLOT + sunBand
     : BARE_TOP + sunBand + markBand;
 
-  const dateLabelY = hasDateLabels ? legendBand + dateBand : null;
-  const legendY = hasLegends ? LEGEND_BASELINE : null;
+  const dateLabelY = hasDateLabels ? dateBand : null;
   // The strip takes the lane immediately above the plot border, so it reads directly
   // under the day it describes and cannot be reached by a taller label row.
   const sunStripY = sunBand ? marginTop - SUN_STRIP_ON_BORDER : null;
@@ -139,7 +127,6 @@ export function chartLayout(input: LayoutInput): Layout {
   return {
     marginTop,
     plotHeight,
-    legendY,
     dateLabelY,
     sunStripY,
     pressureY,

@@ -3774,21 +3774,6 @@ export class MeteogramCard extends LitElement {
     // windAvailable is now passed as an argument from _renderChart
     const cloudAvailable =
       this.showCloudCover && this._dataAvailability.cloudCover;
-    // Define enabledLegends array based on which chart elements are enabled
-    type LegendInfo = { class: string; label: string };
-    const enabledLegends: LegendInfo[] = [];
-    if (cloudAvailable) {
-      enabledLegends.push({ class: "legend-cloud", label: "Cloud Cover" });
-    }
-    if (this.showPrecipitation && this._dataAvailability.precipitation) {
-      enabledLegends.push({ class: "legend-rain", label: "Precipitation" });
-    }
-    if (pressureAvailable) {
-      enabledLegends.push({ class: "legend-pressure", label: "Pressure" });
-    }
-    if (this._dataAvailability.temperature) {
-      enabledLegends.push({ class: "legend-temp", label: "Temperature" });
-    }
     // SVG and chart parameters
     // In focussed mode, remove top margin for legends
 
@@ -3836,7 +3821,6 @@ export class MeteogramCard extends LitElement {
     // One place decides the vertical stack, in absolute coordinates. See src/layout.ts
     // for why: the positions used to be computed in four places in two different frames
     // of reference, and adding a band meant compensating in each of them.
-    const hasLegends = this.displayMode !== "core" && !this.focussed;
     // Coordinates are always resolved, but guard anyway: sun times for the wrong place
     // fail quietly, unlike a wrong forecast.
     const sunStripEnabled =
@@ -3847,7 +3831,6 @@ export class MeteogramCard extends LitElement {
     const stripEnabled = this._dataAvailability.pressure && N > 1;
     const layout = chartLayout({
       height,
-      hasLegends,
       hasDateLabels: !this.focussed,   // drawDateLabels guards on the same condition
       windBand: windBandHeight,
       // The entire integration. Adding a band used to mean compensating the date
@@ -3958,23 +3941,6 @@ export class MeteogramCard extends LitElement {
         .range([this._chartHeight, 0]);
     }
 
-    // Calculate legend positions
-    // Only allocate slots for enabled legends, so they fill left-to-right
-    // Skip legends entirely in "core" display mode
-    const numLegends = hasLegends ? enabledLegends.length : 0;
-    const legendPositions = !hasLegends
-      ? []
-      : enabledLegends.map((_: LegendInfo, i: number) => {
-          const slotWidth = this._chartWidth / numLegends;
-          return {
-            x: i * slotWidth + 2,
-            // The legends are appended inside the group translated by margin.top, so the
-            // layout's absolute y is converted here — the single place that conversion
-            // happens, rather than a bare -45 that silently tracks the plot.
-            y: (layout.legendY as number) - layout.marginTop,
-          };
-        });
-
     // The alternating day background used to be drawn here, one rect per calendar day
     // at opacity 0.16.  It has been invisible for a long time: the stylesheet carried
     // `.day-bg { fill: transparent !important; opacity: 0 }`, so every render built
@@ -3987,18 +3953,13 @@ export class MeteogramCard extends LitElement {
     }
     this._chartRenderer.drawChartGrid(
       this._layer(svg, "grid-axis", false),
-      this._layer(chart, "grid", false),
-      d3,
       x,
-      yTemp,
-      N,
       margin,
       dayStarts,
       // With the strip on, midnight is marked inside it; a tick poking up as well is
       // two marks for one instant, and they would sit on top of each other.
       sunStripEnabled ? 0 : 12
     );
-    this._chartRenderer.drawGridOutline(this._layer(chart, "outline", false));
 
     // Draw date labels at top
     if (
@@ -4056,88 +4017,29 @@ export class MeteogramCard extends LitElement {
     // 5. Temperature line
     // 6. Weather icons
 
-    // Draw cloud cover band with legend
+    // Draw cloud cover band
     // Cloud cover band - only if enabled
     if (cloudAvailable) {
-      const cloudLegendIndex =
-        this.displayMode === "core"
-          ? -1
-          : enabledLegends.findIndex((l: LegendInfo) =>
-              l.class.includes("legend-cloud")
-            );
-      if (cloudLegendIndex >= 0 && legendPositions.length > 0) {
-        const legendPos = legendPositions[cloudLegendIndex];
-        this._chartRenderer.drawCloudBand(
-          this._layer(chart, "cloud", false),
-          cloudCover,
-          N,
-          x,
-          legendPos.x,
-          legendPos.y
-        );
-      } else {
-        this._chartRenderer.drawCloudBand(this._layer(chart, "cloud", false), cloudCover, N, x);
-      }
+      this._chartRenderer.drawCloudBand(this._layer(chart, "cloud", false), cloudCover, N, x);
     }
-    // Draw rain bars with legend
+    // Draw rain bars
     if (this.showPrecipitation && this._dataAvailability.precipitation) {
-      const rainLegendIndex =
-        this.displayMode === "core"
-          ? -1
-          : enabledLegends.findIndex((l: LegendInfo) =>
-              l.class.includes("legend-rain")
-            );
-      if (rainLegendIndex >= 0 && legendPositions.length > 0) {
-        const legendPos = legendPositions[rainLegendIndex];
-        this._chartRenderer.drawRainBars(
-          this._layer(chart, "rain", false),
-          rainConverted,
-          rainMinConverted,
-          rainMaxConverted,
-          N,
-          time,
-          x,
-          yPrecip,
-          dx,
-          legendPos.x,
-          legendPos.y
-        );
-      } else {
-        this._chartRenderer.drawRainBars(
-          this._layer(chart, "rain", false),
-          rainConverted,
-          rainMinConverted,
-          rainMaxConverted,
-          N,
-          time,
-          x,
-          yPrecip,
-          dx
-        );
-      }
+      this._chartRenderer.drawRainBars(
+        this._layer(chart, "rain", false),
+        rainConverted,
+        rainMinConverted,
+        rainMaxConverted,
+        N,
+        time,
+        x,
+        yPrecip,
+        dx
+      );
     }
 
-    // Draw pressure line with legend
+    // Draw pressure line
     if (pressureAvailable && yPressure) {
-      const pressureLegendIndex =
-        this.displayMode === "core"
-          ? -1
-          : enabledLegends.findIndex((l: LegendInfo) =>
-              l.class.includes("legend-pressure")
-            );
-      if (pressureLegendIndex >= 0 && legendPositions.length > 0) {
-        const legendPos = legendPositions[pressureLegendIndex];
-        this._chartRenderer.drawPressureLine(
-          this._layer(chart, "pressure", false),
-          pressure,
-          x,
-          yPressure,
-          legendPos.x,
-          legendPos.y
-        );
-      } else {
-        this._chartRenderer.drawPressureLine(this._layer(chart, "pressure", false), pressure, x, yPressure);
-      }
+      this._chartRenderer.drawPressureLine(this._layer(chart, "pressure", false), pressure, x, yPressure);
     }
 
     // Wind band grid lines (if wind band is enabled)
@@ -4181,31 +4083,13 @@ export class MeteogramCard extends LitElement {
       svg.selectAll(":scope > g.layer-pressure-strip").remove();
     }
 
-    // Draw temperature line with legend
-    const tempLegendIndex =
-      this.displayMode === "core"
-        ? -1
-        : enabledLegends.findIndex((l: LegendInfo) =>
-            l.class.includes("legend-temp")
-          );
-    if (tempLegendIndex >= 0 && legendPositions.length > 0) {
-      const legendPos = legendPositions[tempLegendIndex];
-      this._chartRenderer.drawTemperatureLine(
-        this._layer(chart, "temperature", false),
-        temperatureConverted,
-        x,
-        yTemp,
-        legendPos.x,
-        legendPos.y
-      );
-    } else {
-      this._chartRenderer.drawTemperatureLine(
-        this._layer(chart, "temperature", false),
-        temperatureConverted,
-        x,
-        yTemp
-      );
-    }
+    // Draw temperature line
+    this._chartRenderer.drawTemperatureLine(
+      this._layer(chart, "temperature", false),
+      temperatureConverted,
+      x,
+      yTemp
+    );
 
     // Draw weather icons
     if (this.showWeatherIcons) {

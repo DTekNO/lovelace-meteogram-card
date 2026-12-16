@@ -40,8 +40,10 @@ export function drawTemperatureLabels(ctx: ChartCtx, chart: any, time: Date[],
             const d = el.__data__;
             const b = d && boxes[d.idx];
             if (!b) return;
-            const hit = placed.some((l) => l.box.x < b.x + 40 && b.x < l.box.x + l.box.w
-                && l.box.y < b.y + 40 && b.y < l.box.y + l.box.h);
+            // A 2 px margin, as placeLabels keeps: edges that only touch still read as
+            // overlapping once the icon is drawn.
+            const hit = placed.some((l) => l.box.x - 2 < b.x + 40 && b.x < l.box.x + l.box.w + 2
+                && l.box.y - 2 < b.y + 40 && b.y < l.box.y + l.box.h + 2);
             if (hit) el.setAttribute("opacity", "0");
         });
     }

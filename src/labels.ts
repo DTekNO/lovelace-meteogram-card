@@ -98,6 +98,18 @@ export function placeLabels(
       placed.push({ ...p, box, textY: y + height - 3 });
       break;
     }
+    // The current value is the one number that must not be dropped: as a last resort it
+    // goes on the inside of the turn even over an icon (the icon in dense mode gives way).
+    if (p.kind === "now" && !placed.some((o) => o.i === p.i)) {
+      for (const y of tries) {
+        const bx = Math.min(Math.max(cx - w / 2, bounds.x), bounds.x + bounds.w - w);
+        const box: Box = { x: bx, y, w, h: height };
+        if (box.y < bounds.y || box.y + box.h > bounds.y + bounds.h) continue;
+        if (placed.some((o) => overlaps(box, o.box))) continue;
+        placed.push({ ...p, box, textY: y + height - 3 });
+        break;
+      }
+    }
   }
   return placed.sort((a, b) => a.i - b.i);
 }

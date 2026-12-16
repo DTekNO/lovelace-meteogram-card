@@ -1,15 +1,14 @@
 import * as d3 from "../d3-lite";
-import { trnslt } from "../translations";
-import { persistentLegend, persistentPath, type ChartCtx } from "./shared";
+import { persistentPath, type ChartCtx } from "./shared";
 
-export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (number|null)[], x: any, yTemp: any, legendX?: number, legendY?: number) {
+export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (number|null)[], x: any, yTemp: any) {
 
     // Create a gradient that transitions from blue (cold/below freezing) to red (warm/above freezing)
     // Use userSpaceOnUse so we can position gradient stops at exact Y coordinates
     // The layer is no longer cleared for us — the path has to survive for the
     // transition below to have anywhere to start from. Everything else in here is
     // still rebuilt each draw, so it is removed by hand until it too is converted.
-    chart.selectAll(":scope > *:not(path.temp-line):not(text.legend)").remove();
+    chart.selectAll(":scope > *:not(path.temp-line)").remove();
 
     const gradientId = `temp-gradient-${Math.random().toString(36).substr(2, 9)}`;
     
@@ -191,10 +190,6 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
     } else {
         const stops = gradientElement.selectAll('stop');
     }
-
-        // Draw colored top legend if coordinates are provided
-        persistentLegend(chart, "legend-temp", legendX, legendY,
-            trnslt(ctx.card.hass, "ui.card.meteogram.attributes.temperature", "Temperature") + " (" + ctx.card._tempUnit + ")");
         
 
 }

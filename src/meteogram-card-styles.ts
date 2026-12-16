@@ -2,6 +2,11 @@ import { css } from "lit";
 
 export const meteogramCardStyles = css`
     :host {
+        /* Phase 5.6: one type scale. Everything drawn in the chart takes one of these
+           three sizes; --meteogram-label-font-size moves the whole scale. */
+        --mg-fs-label: var(--meteogram-label-font-size, 0.875rem);
+        --mg-fs-small: calc(var(--mg-fs-label) * 0.85);
+        --mg-fs-date: var(--mg-fs-label);
         display: block;
         box-sizing: border-box;
         height: 100%;
@@ -113,7 +118,7 @@ export const meteogramCardStyles = css`
     }
 
     .rain-label {
-        font: var(--meteogram-label-font-size, 0.875rem) sans-serif;
+        font: var(--mg-fs-label) sans-serif;
         text-anchor: middle;
         font-weight: bold;
         fill: var(--meteogram-rain-label-color, #0058a3);
@@ -128,41 +133,6 @@ export const meteogramCardStyles = css`
         stroke-linecap: round;
     }
 
-    .legend {
-        font: var(--meteogram-legend-font-size) sans-serif;
-        fill: var(--primary-text-color, #222);
-    }
-    :host([dark]) .legend {
-        fill: var(--primary-text-color, #fff);
-    }
-
-    .legend-temp {
-        fill: var(--meteogram-temp-line-color, orange);
-    }
-    :host([dark]) .legend-temp {
-        fill: var(--meteogram-temp-line-color, orange);
-    }
-
-    .legend-pressure {
-        fill: var(--meteogram-pressure-line-color, #90caf9);
-    }
-    :host([dark]) .legend-pressure {
-        fill: var(--meteogram-pressure-line-color, #90caf9);
-    }
-
-    .legend-rain {
-        fill: var(--meteogram-rain-bar-color, deepskyblue);
-    }
-    :host([dark]) .legend-rain {
-        fill: var(--meteogram-rain-bar-color, deepskyblue);
-    }
-
-    .legend-cloud {
-        fill: var(--meteogram-cloud-color, #b0bec5);
-    }
-    :host([dark]) .legend-cloud {
-        fill: var(--meteogram-cloud-color, #eceff1);
-    }
     .wind-pointer {
         fill: var(--meteogram-wind-barb-color, #1976d2);
     }
@@ -172,11 +142,11 @@ export const meteogramCardStyles = css`
         stroke-width: 1.5;
     }
     .wind-speed {
-        font: 600 var(--meteogram-label-font-size, 0.875rem) sans-serif;
+        font: 600 var(--mg-fs-label) sans-serif;
         fill: var(--primary-text-color, #222);
     }
     .wind-gust {
-        font: 0.75rem sans-serif;
+        font: var(--mg-fs-small) sans-serif;
         fill: var(--secondary-text-color, #727272);
     }
     :host([dark]) .wind-speed {
@@ -187,7 +157,7 @@ export const meteogramCardStyles = css`
     }
 
     .top-date-label {
-        font: var(--meteogram-label-font-size, 16px) sans-serif;
+        font: var(--mg-fs-date) sans-serif;
         fill: var(--primary-text-color, #222);
         font-weight: bold;
         dominant-baseline: hanging;
@@ -197,7 +167,7 @@ export const meteogramCardStyles = css`
     }
 
     .bottom-hour-label {
-        font: var(--meteogram-label-font-size, 0.875rem) sans-serif;
+        font: var(--mg-fs-label) sans-serif;
         fill: var(--meteogram-timescale-color, #ffb300);
     }
     :host([dark]) .bottom-hour-label {
@@ -248,7 +218,7 @@ export const meteogramCardStyles = css`
        the card's other labels. */
     .sun-strip-glyph-timed {
         fill: var(--meteogram-timescale-color, currentColor);
-        font-size: var(--meteogram-label-font-size, 0.875rem);
+        font-size: var(--mg-fs-label);
         /* The times sit in a row and change by the minute; lining figures stop the
            column jittering as the digits change width. */
         font-variant-numeric: tabular-nums;
@@ -322,7 +292,7 @@ export const meteogramCardStyles = css`
         white-space: nowrap;
     }
     .sun-strip-tip-text, .readout-tip-text {
-        font-size: var(--meteogram-label-font-size, 0.875rem);
+        font-size: var(--mg-fs-label);
         fill: var(--primary-text-color, #222);
     }
 
@@ -344,14 +314,6 @@ export const meteogramCardStyles = css`
         background: transparent;
     }
 
-    /* Tick text font size for axes */
-
-    .temperature-axis .tick text,
-    .pressure-axis .tick text {
-        font-size: var(--meteogram-tick-font-size);
-        fill: var(--primary-text-color, #222);
-    }
-
     .cloud-area {
         fill: var(--meteogram-cloud-color, #b0bec5);
         opacity: 0.42;
@@ -361,36 +323,13 @@ export const meteogramCardStyles = css`
         opacity: 0.55;
     }
 
-    .axis-label {
-        font: var(--meteogram-label-font-size, 14px) sans-serif;
-        fill: var(--meteogram-axis-label-color, #000);
-    }
-    :host([dark]) .axis-label {
-        fill: var(--meteogram-axis-label-color, #fff);
-    }
-
-    .grid line,
-    .xgrid line,
-    .twentyfourh-line,
     .twentyfourh-line-wind,
-    .day-tic,
-    .temperature-axis path,
-    .pressure-axis path {
+    .day-tic {
         stroke: var(--meteogram-grid-color, #b8c4d9);
     }
-    :host([dark]) .grid line,
-    :host([dark]) .xgrid line,
-    :host([dark]) .twentyfourh-line,
     :host([dark]) .twentyfourh-line-wind,
-    :host([dark]) .day-tic,
-    :host([dark]) .temperature-axis path,
-    :host([dark]) .pressure-axis path {
+    :host([dark]) .day-tic {
         stroke: var(--meteogram-grid-color, #444);
-    }
-    .twentyfourh-line {
-        stroke-width: 3;
-        stroke-dasharray: 6, 5;
-        opacity: 0.7;
     }
     /* Phase 5.1: the only grid left, one faint line per midnight. */
     .day-tic {
@@ -400,7 +339,7 @@ export const meteogramCardStyles = css`
     }
     /* Phase 5.2: values written on the curve. The halo keeps them legible over bars. */
     .temp-label {
-        font: 600 var(--meteogram-label-font-size, 12px) sans-serif;
+        font: 600 var(--mg-fs-small) sans-serif;
         fill: var(--meteogram-axis-label-color, #222);
         paint-order: stroke;
         stroke: var(--meteogram-label-halo-color, #fff);
