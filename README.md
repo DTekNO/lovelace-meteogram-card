@@ -124,6 +124,7 @@ Below are the main configuration options for the Meteogram Card:
 | show_weather_icons  | boolean  | true            | Show/hide weather icons                                                                           |
 | show_wind           | boolean  | true            | Show/hide wind barbs section                                                                      |
 | show_sun            | boolean  | true            | Show/hide the sunrise/sunset strip above the chart                                                 |
+| tooltip             | boolean  | true            | Details for one hour on hover, tap or keyboard (see *Point readout*). `false` turns it off          |
 | dense_weather_icons | boolean  | true            | Show weather icons every hour (true) or every 2 hours (false)                                     |
 | animate             | boolean  | true            | Move the chart to its new shape when the forecast updates, instead of redrawing it (not on resize) |
 | meteogram_hours     | string or number | "48h"   | Hours to display: preset strings (`"8h"`, `"12h"`, `"24h"`, `"48h"`, `"max"`), or any number (e.g., `120` for 120 hours) |
@@ -149,6 +150,25 @@ Below are the main configuration options for the Meteogram Card:
 - `diagnostics` enables a status panel for troubleshooting API/data issues.
 - `display_mode` is the preferred way to set the card's display style. Use `"focussed"` for a minimal chart-only view.
 - `altitude` is **recommended**, not merely optional. met.no's own guidance is that supplying it materially improves the forecast: without one they resolve the point against a coarse global elevation model, and in anything but flat country that is enough to shift the whole temperature curve. By default the card takes the altitude from your Home Assistant location, along with the coordinates, so there is nothing to do. Set `altitude` yourself whenever you configure a custom `latitude`/`longitude`.
+
+### Point readout (`tooltip`)
+
+Move the mouse over the chart, or tap it, to see everything the card knows about that
+hour: time, conditions, temperature, precipitation (expected, with the min–max range
+where met.no gives one), wind, cloud cover, pressure and whether the sun is up. Fields
+the forecast does not have are left out. Where the forecast is six-hourly the time shows
+the whole interval, for example `14:00–20:00`.
+
+- **Mouse or pen:** hover shows the panel with a guide line and markers on the curves.
+  Click to pin it; click the same hour again, press Esc, or click elsewhere on the chart to close it.
+- **Touch:** tap an hour to pin it. Vertical swipes still scroll the dashboard.
+- **Keyboard and screen reader:** Tab to the chart, then ←/→ move one hour, Home/End jump to
+  the first/last hour, Esc closes. Every hour you move to is read out through a polite live region.
+- A pinned hour stays on its hour when the forecast refreshes; if that hour has left the window the panel closes.
+- **Wind direction in the readout is where the wind comes *from*** (the meteorological
+  convention), for example `from NNE (29°)`.
+
+It is on by default. Set `tooltip: false`, or switch it off in the visual editor, to remove it.
 
 ### Layout Mode (`layout_mode`)
 
