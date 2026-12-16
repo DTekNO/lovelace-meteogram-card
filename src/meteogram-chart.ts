@@ -5,6 +5,7 @@ import { convertWindSpeed } from "./conversions";
 import { precipSlots, parseRadius, type PrecipSlot } from "./precip";
 import { ANIMATION_MS, persistentPath, type BandArgs, type ChartCtx } from "./bands/shared";
 import { drawTemperatureLine } from "./bands/temperature";
+import { drawCloudBand } from "./bands/cloud";
 import { createTooltip } from "./tooltip";
 import { isDaylightAt, sunEventsBetween } from "./solar";
 
@@ -164,6 +165,8 @@ export class MeteogramChart implements ChartCtx {
     constructor(cardInstance: any) {
         this.card = cardInstance;
     }
+
+    drawCloudBand(...a: BandArgs<typeof drawCloudBand>) { return drawCloudBand(this, ...a); }
 
     drawTemperatureLine(...a: BandArgs<typeof drawTemperatureLine>) { return drawTemperatureLine(this, ...a); }
 
@@ -1060,34 +1063,6 @@ export class MeteogramChart implements ChartCtx {
                     const haLocale = this.card.getHaLocale();
                     return dt.toLocaleDateString(haLocale, {weekday: "short", day: "2-digit", month: "short"});
                 });
-        }
-    }
-    public drawCloudBand(chart: any, cloudCover: (number|null)[], N: number, x: any, legendX?: number, legendY?: number) {
-        // Filter out nulls for cloudCover array
-        const cloudFiltered = cloudCover.map(c => c ?? 0);
-        const bandTop = this.card._chartHeight * 0.01;
-        const bandHeight = this.card._chartHeight * 0.20;
-        const cloudBandPoints: [number, number][] = [];
-        for (let i = 0; i < N; i++) {
-            cloudBandPoints.push([x(i), bandTop + (bandHeight / 2) * (1 - cloudFiltered[i] / 100)]);
-        }
-        for (let i = N - 1; i >= 0; i--) {
-            cloudBandPoints.push([x(i), bandTop + (bandHeight / 2) * (1 + cloudFiltered[i] / 100)]);
-        }
-        // Still cleared by hand: the legend below is built fresh each draw.
-        chart.selectAll(":scope > *:not(path.cloud-area)").remove();
-        persistentPath(this, chart, "cloud-area", d3.line()
-            .x((d: [number, number]) => d[0])
-            .y((d: [number, number]) => d[1])
-            .curve(d3.curveLinearClosed)(cloudBandPoints) ?? "");
-        // Render legend if legendX and legendY are provided
-        if (legendX !== undefined && legendY !== undefined) {
-            chart.append("text")
-                .attr("class", "legend legend-cloud")
-                .attr("x", legendX)
-                .attr("y", legendY)
-                .attr("text-anchor", "start")
-                .text(trnslt(this.card.hass, "ui.card.meteogram.attributes.cloud_coverage", "Cloud Cover") + ` (%)`);
         }
     }
     public drawPressureLine(chart: any, pressure: (number|null)[], x: any, yPressure: any, legendX?: number, legendY?: number) {
