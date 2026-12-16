@@ -29,7 +29,7 @@ export default {
       format: {
         comments: false // Keep comments to preserve the banner
       },
-      ecma: 2020,
+      ecma: 2022,
       compress: true,
       // mangle: {
       //   properties: {

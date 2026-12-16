@@ -1,5 +1,6 @@
 {
   "name": "Meteogram Card",
   "render_readme": true,
-  "filename": "meteogram-card.js"
+  "filename": "meteogram-card.js",
+  "homeassistant": "2023.9.0"
 }
