@@ -516,7 +516,7 @@ translation files, a HACS-distributed single `dist/meteogram-card.js`.
 | Area | State | Note |
 |---|---|---|
 | `src/meteogram-card-class.ts` | **5052 lines, ~80 methods** | Lifecycle, two data sources, both timers, visibility handling, sizing, diagnostics, info panel, render. The "god class" the ESLint config itself mentions. |
-| `src/meteogram-chart.ts` | 1849 lines | One class, one `draw*` method per band. Each drawer owns a `<g>` layer; most are keyed d3 joins (animation work, `ANIMATION.md`). Axes/grid/labels/legends are **not** yet joins. |
+| `src/meteogram-chart.ts` | 74 lines | Thin orchestrator: `MeteogramChart` forwards each `draw*` call to a band module in `src/bands/` (`temperature`, `rain`, `wind`, `cloud`, `pressure`, `sun-strip`, `axes`, `icons`; `shared.ts` holds the context type, `ANIMATION_MS` and `persistentPath`). Each drawer owns a `<g>` layer; most are keyed d3 joins (animation work, `ANIMATION.md`). Axes/grid/labels/legends are **not** yet joins. |
 | `src/layout.ts` | 154 lines, unit tested | Good: one pure function decides every band position. Still carries "legacy" constants whose own comments say they are wrong (dead space in core/focussed modes). |
 | `src/weather-api.ts` (935), `weather-entity.ts` (873) | OK, heavily guarded | The met.no rules in `AGENTS.md` are load-bearing and well tested (`test/fetch-guards.mjs`, `error-report.test.ts`, `api-status.test.ts`). **Not to be touched by this plan.** |
 | `src/config-form.ts` + `meteogram-card-editor.ts` | Modern: HA schema form | Rewritten recently; labels/helpers translated; no cross-field help, no preview. |
@@ -753,7 +753,7 @@ behaves as default.
 The lean look touches nearly every drawer; doing it inside two 1.8k/5k-line files is the main risk.
 Do these first.
 
-**3.1 Split `meteogram-chart.ts` into per-band modules** (`bands/temperature.ts`, `rain.ts`, `wind.ts`,
+**3.1 (done) Split `meteogram-chart.ts` into per-band modules** (`bands/temperature.ts`, `rain.ts`, `wind.ts`,
 `cloud.ts`, `pressure.ts`, `sun-strip.ts`, `axes.ts`, `icons.ts`) with a thin orchestrator.
 One band per PR. *Verify each:* `snapshot` byte-identical, `geometry`, `unit`, `browser`.
 **3.2 (DROPPED by owner: card class stays as is) Extract the data/fetch half of the card class** (`controllers/` — forecast source, timers,

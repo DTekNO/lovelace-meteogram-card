@@ -321,7 +321,7 @@ this._dataAvailability.wind =
 **Why This Matters:**
 - Wind barbs require both speed and direction to render
 - Previously only checked `windSpeed`, causing barbs to disappear when `windDirection` was present but `windGust` was null
-- The rendering code at line 759 of meteogram-chart.ts skips if either is missing:
+- The rendering code in `src/bands/wind.ts` skips if either is missing:
   ```typescript
   if (typeof speed !== 'number' || typeof dir !== 'number' || isNaN(speed) || isNaN(dir)) continue;
   ```
@@ -550,7 +550,7 @@ Fresh forecast data retrieved from service
 - `src/meteogram-card-class.ts` - Main card component, lifecycle management
 - `src/weather-entity.ts` - Weather entity subscription & data processing
 - `src/weather-api.ts` - Met.no API client with caching
-- `src/meteogram-chart.ts` - D3.js chart rendering including gradient
+- `src/meteogram-chart.ts` - thin orchestrator; the D3.js drawing lives one module per band in `src/bands/` (gradient in `bands/temperature.ts`)
 - `src/meteogram-card-styles.ts` - CSS variables and styling
 - `src/types.ts` - TypeScript interfaces
 - `src/meteogram-card-editor.ts` - Visual editor with beta-only diagnostics
