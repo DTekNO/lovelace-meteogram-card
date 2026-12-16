@@ -761,10 +761,10 @@ visibility) as Lit reactive controllers *without changing any behaviour or file 
 name* beyond moving it; `test/fetch-guards.mjs` and `cache-expiry.mjs` must pass untouched. Do this
 last in the phase and only if 3.1 went smoothly; it is the riskiest item in the plan and is optional
 for the user-facing goals. *Verify:* all fetch tests, `multi-card`, `reconnect`, `handoff`.
-**3.3 Finish the keyed joins** for axes, grid, date and hour labels, legends (`ANIMATION.md` stage
+**3.3 (done) Finish the keyed joins** for axes, grid, date and hour labels, legends (`ANIMATION.md` stage
 3 tail) and make `animate` honour `prefers-reduced-motion`. *Verify:* `snapshot` (or `geometry` where
 wrappers are added), `redraw`.
-**3.4 Retire the legacy layout constants** (`LEGACY_TOP_RESERVE`) so `slack` is zero in every mode,
+**3.4 (done) Retire the legacy layout constants** (`LEGACY_TOP_RESERVE`) so `slack` is zero in every mode,
 behind a snapshot re-capture and `layout.test.ts` updates. *Verify:* `layout.test.ts`,
 `panel-ratchet.mjs`, `panel-growth.mjs`, visual check of core/focussed.
 

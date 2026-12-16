@@ -37,7 +37,7 @@ tractable — a refactor meant to be visually identical can be *proved* so.
       - [x] cloud band and pressure line (done — shared persistentPath helper)
       - [x] wind barbs (done — placement animates, glyph redraws)
       - [x] weather icons (done)
-      - [ ] axes, grid, labels, legends
+      - [x] axes, grid, labels, legends
 - [ ] **4. Transitions** on the joined attributes, gated behind `animate` (already
       wired, default off).
 - [x] **5. Remove the spike** (done with the line) in `drawTemperatureLine` once its line is a real join.
