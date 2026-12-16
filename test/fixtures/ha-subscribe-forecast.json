@@ -1,0 +1,13 @@
+{
+  "_comment": "Recorded shape of Home Assistant's weather/subscribe_forecast traffic (HA 2024.x, forecast_type hourly). request = what the card sends; event = what HA pushes (the first event after subscribing is the full forecast, later ones replace it). Values are synthetic but use HA's own field names and units (metric).",
+  "request": { "type": "weather/subscribe_forecast", "entity_id": "weather.home", "forecast_type": "hourly" },
+  "state": { "attributes": { "temperature_unit": "°C", "pressure_unit": "hPa", "wind_speed_unit": "km/h", "precipitation_unit": "mm" } },
+  "event": {
+    "type": "hourly",
+    "forecast": [
+      { "datetime": "2026-12-16T12:00:00+00:00", "condition": "cloudy", "temperature": 3.4, "precipitation": 0.0, "precipitation_probability": 10, "pressure": 1011.2, "wind_speed": 14.4, "wind_bearing": 250, "wind_gust_speed": 28.8, "cloud_coverage": 88, "humidity": 80, "is_daytime": true },
+      { "datetime": "2026-12-16T13:00:00+00:00", "condition": "rainy", "temperature": 3.1, "precipitation": 0.6, "precipitation_min": 0.2, "precipitation_max": 1.1, "pressure": 1010.8, "wind_speed": 18.0, "wind_bearing": 260, "cloud_coverage": 100, "is_daytime": true },
+      { "datetime": "2026-12-16T14:00:00+00:00", "condition": "partlycloudy", "temperature": 2.9 }
+    ]
+  }
+}
