@@ -3842,8 +3842,6 @@ export class MeteogramCard extends LitElement {
       hasLegends,
       hasDateLabels: !this.focussed,   // drawDateLabels guards on the same condition
       windBand: windBandHeight,
-      hourLabelBand,
-      focussed: this.focussed,
       // The entire integration. Adding a band used to mean compensating the date
       // labels, then the legends, then the plot height in three separate places.
       sunBand: sunStripEnabled ? SUN_STRIP_BAND : 0,

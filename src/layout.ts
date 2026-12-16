@@ -48,17 +48,15 @@ const SUN_STRIP_ON_BORDER = 10;
 const SUN_MARK_BAND = 18;
 
 /**
- * Height the old code reserved above the plot when computing `_chartHeight`.
+ * Room below the wind band for the hour labels: the gap down to their baseline plus the
+ * few pixels their glyphs need below it. The plot gets everything else, so nothing is
+ * left unused at the bottom of the card in any display mode.
  *
- * Note it does not equal the space actually consumed: `marginTop` is 70 in the full
- * layout but only 60 is subtracted here, and in core only 50 is consumed while 60 is
- * still subtracted. That mismatch is why core and focussed leave dead space at the
- * bottom of the card — about 20px and 10px respectively. Preserved for now so the
- * refactor is provably a no-op; `slack` reports it so a later change can drive it to
- * zero deliberately rather than by accident.
+ * This replaces two constants that reserved a fixed 60px (10 in the bare layout) above
+ * the plot whatever `marginTop` actually consumed, and left about 20px (core) and 10px
+ * (focussed) of dead space under the labels.
  */
-const LEGACY_TOP_RESERVE = 60;
-const LEGACY_TOP_RESERVE_BARE = 10;
+const HOUR_LABEL_BAND = WIND_TO_HOUR_LABEL + 5;
 
 export interface LayoutInput {
   /** Height available to the chart, in pixels. */
@@ -67,12 +65,8 @@ export interface LayoutInput {
   hasDateLabels: boolean;
   /** Height of the wind barb band, or 0 when wind is unavailable or hidden. */
   windBand: number;
-  /** Height reserved for the hour labels below the wind band. */
-  hourLabelBand: number;
   /** Height of the day/night strip, or 0 when it is off. */
   sunBand?: number;
-  /** The focussed display mode reserves less above the plot. */
-  focussed: boolean;
 }
 
 export interface Layout {
@@ -98,7 +92,7 @@ export interface Layout {
 
 export function chartLayout(input: LayoutInput): Layout {
   const {
-    height, hasLegends, hasDateLabels, windBand, hourLabelBand, focussed,
+    height, hasLegends, hasDateLabels, windBand,
   } = input;
   const sunBand = input.sunBand ?? 0;
 
@@ -128,14 +122,7 @@ export function chartLayout(input: LayoutInput): Layout {
   // something the browser refuses.
   const MIN_PLOT = 20;
   const plotHeight = Math.max(MIN_PLOT,
-    height -
-    windBand -
-    hourLabelBand -
-    (focussed ? LEGACY_TOP_RESERVE_BARE : LEGACY_TOP_RESERVE) -
-    sunBand -
-    // Taken out of the plot as well as added to the margin: adding it to only one would
-    // push the wind band and hour labels off the bottom by the same amount.
-    markBand);
+    height - marginTop - windBand - HOUR_LABEL_BAND);
 
   const windTop = marginTop + plotHeight;
   const hourLabelY = windTop + windBand + WIND_TO_HOUR_LABEL;
@@ -148,7 +135,7 @@ export function chartLayout(input: LayoutInput): Layout {
     sunStripY,
     windTop,
     hourLabelY,
-    // Roughly: the hour-label glyphs need a few px below their baseline.
+    // Zero whenever the plot is above its floor.
     slack: height - (hourLabelY + 5),
   };
 }

@@ -9,17 +9,16 @@ import { chartLayout } from "../src/layout";
  *
  *   mode       marginTop  legend(abs)  dateLabel  hourLabel  svgHeight
  *   full          70          25          40         302        307
- *   core          50         none         20         282        307
- *   focussed      10         -35 (bug)   none        469        484
+ *   core          50         none         20         302 (was 282)  307
+ *   focussed      10         -35 (bug)   none        479 (was 469)  484
  */
 const WIND = 45;
-const HOURS = 30;
 
 describe("reproduces the rendering as measured", () => {
   it("full: legends and date labels above the plot", () => {
     const l = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false,
+      windBand: WIND,
     });
     expect(l.marginTop).toBe(70);
     expect(l.legendY).toBe(25);
@@ -31,22 +30,22 @@ describe("reproduces the rendering as measured", () => {
   it("core: date labels but no legends", () => {
     const l = chartLayout({
       height: 307, hasLegends: false, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false,
+      windBand: WIND,
     });
     expect(l.marginTop).toBe(50);
     expect(l.legendY).toBeNull();
     expect(l.dateLabelY).toBe(20);
-    expect(l.hourLabelY).toBe(282);
+    expect(l.hourLabelY).toBe(302);
   });
 
   it("focussed: nothing above the plot", () => {
     const l = chartLayout({
       height: 484, hasLegends: false, hasDateLabels: false,
-      windBand: WIND, hourLabelBand: HOURS, focussed: true,
+      windBand: WIND,
     });
     expect(l.marginTop).toBe(10);
     expect(l.dateLabelY).toBeNull();
-    expect(l.hourLabelY).toBe(469);
+    expect(l.hourLabelY).toBe(479);
   });
 });
 
@@ -56,11 +55,11 @@ describe("everything is absolute", () => {
     // labels were not, so moving the plot slid them relative to each other.
     const withoutSun = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false,
+      windBand: WIND,
     });
     const withSun = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false, sunBand: 17,
+      windBand: WIND, sunBand: 17,
     });
     expect(withSun.marginTop).toBe(withoutSun.marginTop + 17);
     expect(withSun.legendY).toBe(withoutSun.legendY);
@@ -70,7 +69,7 @@ describe("everything is absolute", () => {
   it("puts the sun strip between the date labels and the plot border", () => {
     const l = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false, sunBand: 17,
+      windBand: WIND, sunBand: 17,
     });
     expect(l.sunStripY).toBeGreaterThan(l.dateLabelY!);
     expect(l.sunStripY).toBeLessThan(l.marginTop);
@@ -79,11 +78,11 @@ describe("everything is absolute", () => {
   it("gives the plot back exactly what the strip took", () => {
     const a = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false,
+      windBand: WIND,
     });
     const b = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false, sunBand: 17,
+      windBand: WIND, sunBand: 17,
     });
     expect(b.plotHeight).toBe(a.plotHeight - 17);
     // and the card as a whole is unchanged
@@ -96,7 +95,7 @@ describe("everything is absolute", () => {
     for (const sunBand of [0, 7, 17, 40]) {
       const l = chartLayout({
         height: 307, hasLegends: true, hasDateLabels: true,
-        windBand: WIND, hourLabelBand: HOURS, focussed: false, sunBand,
+        windBand: WIND, sunBand,
       });
       expect(l.legendY).toBe(25);
       expect(l.dateLabelY).toBe(40);
@@ -110,39 +109,44 @@ describe("wind band", () => {
   it("collapses cleanly when there is no wind data", () => {
     const l = chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: 0, hourLabelBand: HOURS, focussed: false,
-    });
+      windBand: 0 });
     expect(l.windTop).toBe(l.marginTop + l.plotHeight);
     expect(l.hourLabelY).toBe(l.windTop + 15);
   });
 });
 
-describe("slack — dead space at the bottom, which should be zero", () => {
-  // These document a real defect rather than approving of it. The old code subtracts a
-  // fixed 60 above the plot whatever margin.top actually consumed, so the shorter
-  // layouts waste the difference. Pinning the numbers means a later fix has to state
-  // its intent by changing them.
+describe("slack — no dead space at the bottom, in any mode", () => {
+  // The old code subtracted a fixed 60 above the plot whatever margin.top actually
+  // consumed, which left 20px (core) and 10px (focussed) unused under the hour labels.
+  // The plot now takes everything between marginTop and the labels, so it is zero.
   const at = (o: Partial<Parameters<typeof chartLayout>[0]>) =>
     chartLayout({
       height: 307, hasLegends: true, hasDateLabels: true,
-      windBand: WIND, hourLabelBand: HOURS, focussed: false, ...o,
-    }).slack;
+      windBand: WIND, ...o,
+    });
 
   it("full fits exactly", () => {
-    expect(at({})).toBe(0);
+    expect(at({}).slack).toBe(0);
   });
 
-  it("core wastes 20px, because marginTop is 50 while 60 is reserved", () => {
-    expect(at({ hasLegends: false })).toBe(20);
+  it("core fits exactly, its plot 20px taller than before", () => {
+    const l = at({ hasLegends: false });
+    expect(l.slack).toBe(0);
+    expect(l.plotHeight).toBe(at({}).plotHeight + 20);
   });
 
-  it("focussed wastes 10px", () => {
-    expect(
-      chartLayout({
-        height: 484, hasLegends: false, hasDateLabels: false,
-        windBand: WIND, hourLabelBand: HOURS, focussed: true,
-      }).slack
-    ).toBe(10);
+  it("focussed fits exactly", () => {
+    const l = chartLayout({
+      height: 484, hasLegends: false, hasDateLabels: false, windBand: WIND,
+    });
+    expect(l.slack).toBe(0);
+    expect(l.hourLabelY).toBe(479);
+  });
+
+  it("stays at zero with a sun strip, its marks and no wind band", () => {
+    for (const o of [{ sunBand: 17 }, { hasDateLabels: false, sunBand: 17 }, { windBand: 0 }]) {
+      expect(at(o).slack).toBe(0);
+    }
   });
 });
 
@@ -156,7 +160,7 @@ describe("sunrise/sunset marks have room above the strip", () => {
   it("keeps the marks on the card in the focussed layout", () => {
     const l = chartLayout({
       height: 300, hasLegends: false, hasDateLabels: false,
-      windBand: 45, hourLabelBand: 24, sunBand: 15, focussed: true,
+      windBand: 45, hourLabelBand: 24, sunBand: 15,
     });
     expect(l.sunStripY).not.toBeNull();
     expect(l.sunStripY! - MARK_HEIGHT).toBeGreaterThanOrEqual(0);
@@ -165,7 +169,7 @@ describe("sunrise/sunset marks have room above the strip", () => {
   it("still keeps them clear of the date labels in the full layout", () => {
     const l = chartLayout({
       height: 300, hasLegends: true, hasDateLabels: true,
-      windBand: 45, hourLabelBand: 24, sunBand: 15, focussed: false,
+      windBand: 45, hourLabelBand: 24, sunBand: 15,
     });
     expect(l.sunStripY! - MARK_HEIGHT).toBeGreaterThan(l.dateLabelY!);
   });
@@ -173,7 +177,7 @@ describe("sunrise/sunset marks have room above the strip", () => {
   it("takes the headroom out of the plot, not off the bottom of the card", () => {
     const args = {
       height: 300, hasLegends: false, hasDateLabels: false,
-      windBand: 45, hourLabelBand: 24, focussed: true,
+      windBand: 45, hourLabelBand: 24,
     };
     const withSun = chartLayout({ ...args, sunBand: 15 });
     const without = chartLayout({ ...args, sunBand: 0 });
@@ -190,7 +194,7 @@ describe("a short card does not produce a negative plot", () => {
   it.each([400, 200, 140, 110, 90, 60])("stays positive at %ipx", (height) => {
     const l = chartLayout({
       height, hasLegends: false, hasDateLabels: false,
-      windBand: 45, hourLabelBand: 24, sunBand: 15, focussed: true,
+      windBand: 45, hourLabelBand: 24, sunBand: 15,
     });
     expect(l.plotHeight).toBeGreaterThan(0);
   });

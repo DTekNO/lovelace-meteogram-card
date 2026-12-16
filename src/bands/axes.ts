@@ -55,6 +55,9 @@ export function drawBottomHourLabels(ctx: ChartCtx, svg: any, time: Date[], marg
             index: i,
             hour: d.getHours(),
             hourStr: hourStr,
+            // The join key. It lives in the datum because the key function also runs on
+            // the previous draw's data, where an index would point into the wrong series.
+            t: d.getTime(),
             xPos: margin.left + x(i),
             width: bbox.width,
             isHighRes: i < transitionIdx
@@ -320,7 +323,7 @@ export function drawBottomHourLabels(ctx: ChartCtx, svg: any, time: Date[], marg
     
     // Keyed by forecast time so a label follows its hour when the window slides.
     const sel = svg.selectAll("text.bottom-hour-label")
-        .data(labelData, (d: any) => time[d.index].getTime());
+        .data(labelData, (d: any) => d.t);
     sel.exit().remove();
     const xOf = (d: any) => d.xPos;
     const opacityOf = (d: any) => labelsToShow.includes(d.index) ? 1 : 0;
@@ -410,18 +413,21 @@ export function drawDateLabels(ctx: ChartCtx,
     dateLabelY: number
 ) {
     // Keyed by the day's timestamp; focussed mode has no date row, which is an empty join.
-    const rows = ctx.card.focussed ? [] : dayStarts;
-    const xOf = (d: number, i: number) => {
-        const rawX = margin.left + x(d);
+    // The key is carried in the datum: the key function also runs on the previous draw's
+    // data, where an index into this draw's `time` would be wrong or out of range.
+    const rows = ctx.card.focussed ? [] : dayStarts.map((d, i) => ({ d, i, t: time[d].getTime() }));
+    type Row = { d: number; i: number; t: number };
+    const xOf = (r: Row) => {
+        const rawX = margin.left + x(r.d);
         // Ensure the last label does not go outside the chart area
-        return i === dayStarts.length - 1 ? Math.min(rawX, margin.left + chartWidth - 80) : rawX;
+        return r.i === dayStarts.length - 1 ? Math.min(rawX, margin.left + chartWidth - 80) : rawX;
     };
-    const opacityOf = (d: number, i: number) => {
-        if (i === dayStarts.length - 1) return 1; // Always show the last day
+    const opacityOf = (r: Row) => {
+        if (r.i === dayStarts.length - 1) return 1; // Always show the last day
         // Hide a label that has less than 100px before the next one
-        return margin.left + x(dayStarts[i + 1]) - (margin.left + x(d)) < 100 ? 0 : 1;
+        return margin.left + x(dayStarts[r.i + 1]) - (margin.left + x(r.d)) < 100 ? 0 : 1;
     };
-    const sel = svg.selectAll("text.top-date-label").data(rows, (d: number) => time[d].getTime());
+    const sel = svg.selectAll("text.top-date-label").data(rows, (r: Row) => r.t);
     sel.exit().remove();
     const entering = sel.enter().append("text")
         .attr("class", "top-date-label")
@@ -432,7 +438,7 @@ export function drawDateLabels(ctx: ChartCtx,
     const all = entering.merge(sel);
     // Use HA locale for date formatting
     const haLocale = ctx.card.getHaLocale();
-    all.text((d: number) => time[d].toLocaleDateString(haLocale, {weekday: "short", day: "2-digit", month: "short"}));
+    all.text((r: Row) => new Date(r.t).toLocaleDateString(haLocale, {weekday: "short", day: "2-digit", month: "short"}));
     sel.attr("y", dateLabelY);
     if (ctx.animating) {
         sel.transition().duration(ANIMATION_MS).attr("x", xOf).attr("opacity", opacityOf);
