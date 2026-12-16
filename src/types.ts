@@ -65,7 +65,14 @@ export interface WeatherDataPoint {
     next_6_hours?: {
       details?: {
         precipitation_amount?: number;
+        air_temperature_max?: number;
+        air_temperature_min?: number;
       };
+      summary?: {
+        symbol_code?: string;
+      };
+    };
+    next_12_hours?: {
       summary?: {
         symbol_code?: string;
       };

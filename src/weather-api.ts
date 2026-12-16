@@ -13,6 +13,17 @@ export interface ForecastData {
     windGust: (number | null)[];
     windDirection: (number | null)[];
     symbolCode: string[];
+    /**
+     * Longer-interval series read from the same response (`next_6_hours`, `next_12_hours`),
+     * parallel to `time`: entry i describes the 6 (or 12) hours starting at time[i], and
+     * is null / empty where met.no sent none. Absent in data cached by an older build and
+     * in entity data, where the aggregates are derived from the hourly series instead.
+     */
+    rain6h?: (number | null)[];
+    tempMax6h?: (number | null)[];
+    tempMin6h?: (number | null)[];
+    symbolCode6h?: string[];
+    symbolCode12h?: string[];
     fetchTimestamp?: string;
     units?: {
         temperature?: string;
@@ -22,6 +33,21 @@ export interface ForecastData {
         cloudCover?: string;
         [key: string]: string | undefined;
     };
+}
+
+const OPTIONAL_SERIES = ['rain6h', 'tempMax6h', 'tempMin6h', 'symbolCode6h', 'symbolCode12h'] as const;
+
+/**
+ * Drops optional series that are not arrays of the same length as `time` (a damaged or
+ * hand-edited cache). They are optional, so nothing is refetched: the card derives what
+ * it needs from the hourly series. Returns the same object.
+ */
+export function pruneOptionalSeries(data: ForecastData): ForecastData {
+    for (const k of OPTIONAL_SERIES) {
+        const v = data[k];
+        if (v !== undefined && (!Array.isArray(v) || v.length !== data.time.length)) delete data[k];
+    }
+    return data;
 }
 
 /**
@@ -415,6 +441,9 @@ export class WeatherAPI {
         };
     }
 
+    /** Cache entry format. 1 = hourly series only (no version stored); 2 = plus 6 h / 12 h series. */
+    private static readonly CACHE_FORMAT = 2;
+
     // Helper to encode cache key as base64 of str(lat)+str(lon)+str(altitude)
     private static encodeCacheKey(lat: number, lon: number, altitude?: number): string {
         let keyStr = String(lat) + "," + String(lon);
@@ -498,6 +527,7 @@ export class WeatherAPI {
         let cacheObj: {
             ["forecast-data"]?: Record<string, {
                 expiresAt: number,
+                version?: number,
                 lastModified?: string,
                 data: ForecastData
             }>
@@ -513,6 +543,10 @@ export class WeatherAPI {
         if (!cacheObj["forecast-data"]) cacheObj["forecast-data"] = {};
         cacheObj["forecast-data"][key] = {
             expiresAt: this._expiresAt,
+            // Format 2 adds the optional 6 h / 12 h series. Entries without a version are
+            // format 1 and stay valid: the new series are optional, so reading one just
+            // finds them absent (no refetch is caused by the change).
+            version: WeatherAPI.CACHE_FORMAT,
             // Stored so the first request after a reload can still be conditional.
             // Optional: an entry written by an older build simply has none, and the
             // request is then unconditional exactly as before.
@@ -606,7 +640,7 @@ export class WeatherAPI {
                                     typeof t === "string" ? new Date(t) : t
                                 );
                             }
-                            this._forecastData = entry.data;
+                            this._forecastData = pruneOptionalSeries(entry.data);
                             this._lastModified = entry.lastModified ?? null;
                         }
                     }
@@ -856,6 +890,11 @@ export class WeatherAPI {
                 windDirection: [],
                 symbolCode: [],
                 pressure: [],
+                rain6h: [],
+                tempMax6h: [],
+                tempMin6h: [],
+                symbolCode6h: [],
+                symbolCode12h: [],
                 units: undefined
             };
             result.fetchTimestamp = new Date().toISOString();
@@ -868,6 +907,13 @@ export class WeatherAPI {
                 const next6hSummary = item.data.next_6_hours?.summary;
 
                 result.time.push(time);
+                // The longer windows, kept as series of their own. Read only from the
+                // answer already received; nothing here changes what is requested.
+                result.rain6h!.push(next6h?.precipitation_amount ?? null);
+                result.tempMax6h!.push(next6h?.air_temperature_max ?? null);
+                result.tempMin6h!.push(next6h?.air_temperature_min ?? null);
+                result.symbolCode6h!.push(next6hSummary?.symbol_code ?? '');
+                result.symbolCode12h!.push(item.data.next_12_hours?.summary?.symbol_code ?? '');
                 result.temperature.push(instant.air_temperature ?? null);
                 result.cloudCover.push(instant.cloud_area_fraction ?? null);
                 result.windSpeed.push(instant.wind_speed ?? null);
