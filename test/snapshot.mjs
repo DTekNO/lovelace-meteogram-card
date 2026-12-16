@@ -29,6 +29,11 @@ const CAPTURE = process.argv.includes("--capture");
 // Extra card config, as JSON, merged over what test.html sets. Needed to snapshot the
 // display modes, which lay out very differently above and below the plot.
 const cfgIdx = process.argv.indexOf("--config");
+// --shot <file.png> also writes a screenshot of the card; --dark sets the card's `dark`
+// attribute first, as Home Assistant does in a dark theme.
+const shotIdx = process.argv.indexOf("--shot");
+const SHOT = shotIdx !== -1 ? process.argv[shotIdx + 1] : null;
+const DARK = process.argv.includes("--dark");
 const EXTRA_CONFIG = cfgIdx !== -1 ? JSON.parse(process.argv[cfgIdx + 1]) : null;
 
 // test.html's defaults. The fixture is for these coordinates; changing one means
@@ -206,6 +211,14 @@ async function main() {
     if (now && now === last) break;
     last = now;
     await page.waitForTimeout(250);
+  }
+
+  if (SHOT) {
+    if (DARK) {
+      await page.evaluate(() => document.querySelector("meteogram-card").setAttribute("dark", ""));
+      await page.waitForTimeout(1500);
+    }
+    await page.locator("meteogram-card").screenshot({ path: SHOT });
   }
 
   const svg = await page.evaluate(() => document.querySelector("meteogram-card")

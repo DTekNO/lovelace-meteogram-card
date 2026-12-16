@@ -250,15 +250,12 @@ async function main() {
   const at120 = await marksOn(p120);
   check("the 120h span is wider than 48h", at120.runs > at48.runs,
         `${at120.runs} runs vs ${at48.runs}`);
-  // Events outnumber marks: the compressed far end drops them rather than colliding.
-  check("marks are dropped where the scale compresses",
-        at120.marks.length < at120.runs - 1,
-        `${at120.marks.length} marks for ${at120.runs - 1} events`);
-  // And what survives is the hourly near end, not an arbitrary subset: nothing is
-  // lettered out in the six-hourly tail, where a day is a quarter as wide.
+  // The scale is time-based since phase 4.3: the six-hourly tail is no longer squeezed to
+  // a quarter of the width, so a day is as wide at the far end as at the near one and the
+  // marks that fit are drawn all the way across (they used to stop at the compression).
   const frac = (m, o) => (m.x - o.svg.left) / o.svg.width;
-  check("nothing survives in the compressed tail",
-        at120.marks.length > 0 && at120.marks.every((m) => frac(m, at120) < 0.75),
+  check("marks reach the far end now that the scale follows time",
+        at120.marks.length > 0 && at120.marks.some((m) => frac(m, at120) > 0.75),
         `marks at ${at120.marks.map((m) => frac(m, at120).toFixed(2)).join(" ")} of the width`);
   check("no two inline labels overlap at 120h", !collides(at120.marks));
   await p120.close();

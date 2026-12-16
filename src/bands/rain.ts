@@ -21,7 +21,12 @@ export function drawRainBars(ctx: ChartCtx,
     legendX?: number,
     legendY?: number
 ) {
-    const barWidth = dx * 0.8;
+    // Each bar spans its own slot, whose width follows the slot's time span: 6 h slots
+    // are wider than 1 h ones. Evenly spaced slots all use dx exactly, as before.
+    const slotW = (i: number) => {
+        const w = i + 1 < N ? x(i + 1) - x(i) : i > 0 ? x(i) - x(i - 1) : dx;
+        return Math.abs(w - dx) < 1e-6 ? dx : w;
+    };
 
     // Stage 3 of animating updates: the bars are a keyed join.
     //
@@ -48,8 +53,9 @@ export function drawRainBars(ctx: ChartCtx,
     const barBottom = (d: PrecipSlot) => (d.hasRange ? Math.min(yPrecip(d.min), baseline) : baseline);
     const barY = (d: PrecipSlot) => Math.min(barTop(d), barBottom(d) - MIN_H);
     const barHeight = (d: PrecipSlot) => Math.max(MIN_H, barBottom(d) - barTop(d));
-    const barX = (d: PrecipSlot) => x(d.index) + dx / 2 - barWidth / 2;
-    const rx = Math.min(barWidth / 2, radius);
+    const barWidthOf = (d: PrecipSlot) => slotW(d.index) * 0.8;
+    const barX = (d: PrecipSlot) => x(d.index) + slotW(d.index) / 2 - barWidthOf(d) / 2;
+    const rx = (d: PrecipSlot) => Math.min(barWidthOf(d) / 2, radius);
 
     /**
      * Join one set of bars, growing new ones out of the baseline and shrinking
@@ -71,7 +77,7 @@ export function drawRainBars(ctx: ChartCtx,
             .attr("class", cls)
             .attr("x", barX)
             .attr("y", barY)
-            .attr("width", barWidth)
+            .attr("width", barWidthOf)
             .attr("height", barHeight)
             .attr("rx", rx)
             .attr("ry", rx)
@@ -82,12 +88,12 @@ export function drawRainBars(ctx: ChartCtx,
         if (animate) {
             all.transition().duration(DUR)
                 .attr("x", barX).attr("y", barY)
-                .attr("width", barWidth)
+                .attr("width", barWidthOf)
                 .attr("height", barHeight)
                 .attr("rx", rx).attr("ry", rx);
         } else {
             all.attr("x", barX).attr("y", barY)
-                .attr("width", barWidth)
+                .attr("width", barWidthOf)
                 .attr("height", barHeight)
                 .attr("rx", rx).attr("ry", rx);
         }
@@ -108,7 +114,7 @@ export function drawRainBars(ctx: ChartCtx,
         const ent = sel.enter().append("line").attr("class", "rain-expected");
         const all = ent.merge(sel);
         const set = (g: any) => g
-            .attr("x1", barX).attr("x2", (d: PrecipSlot) => barX(d) + barWidth)
+            .attr("x1", barX).attr("x2", (d: PrecipSlot) => barX(d) + barWidthOf(d))
             .attr("y1", (d: PrecipSlot) => yPrecip(d.expected))
             .attr("y2", (d: PrecipSlot) => yPrecip(d.expected));
         if (animate) {
@@ -124,7 +130,7 @@ export function drawRainBars(ctx: ChartCtx,
     // thinned by width so neighbours never overlap. Larger values win.
     const labelRows = slots.map((d) => {
         const v = d.hasRange ? d.max : d.expected;
-        return { ...d, value: v, labelText: v < 1 ? v.toFixed(1) : v.toFixed(0), xPos: x(d.index) + dx / 2, width: 0 };
+        return { ...d, value: v, labelText: v < 1 ? v.toFixed(1) : v.toFixed(0), xPos: x(d.index) + slotW(d.index) / 2, width: 0 };
     });
     const tempRainText = chart.append("text")
         .attr("class", "rain-label")

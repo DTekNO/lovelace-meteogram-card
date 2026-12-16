@@ -37,6 +37,7 @@ import { isDaylightAt } from "./solar";
 import { describeSlot, readoutLines, type SlotRef } from "./readout";
 import { drawReadoutLayer, type ReadoutState } from "./readout-layer";
 import { chartLayout } from "./layout";
+import { aggregate, parseResolution, stepHoursFor, timeScale, type ResolutionSetting } from "./resolution";
 import { WEATHER_ICONS } from "./weather-icons.generated";
 
 /** How long to stop fetching remote icons after the host throttles us. */
@@ -217,6 +218,8 @@ export class MeteogramCard extends LitElement {
   @property({ type: Boolean }) animateChanges = true;
   @property({ type: Boolean }) denseWeatherIcons = true; // NEW: icon density config
   @property({ type: String }) meteogramHours: string | number = "48h"; // Default is now 48h
+  /** Time resolution of the plotted slots: "auto" follows the span (see resolution.ts). */
+  @property({ type: String }) resolution: ResolutionSetting = "auto";
   @property({ type: Object }) styles: MeteogramStyleConfig = {}; // NEW: styles override
   @property({ type: Boolean }) diagnostics: boolean = DIAGNOSTICS_DEFAULT; // Initialize here
   @property({ type: Boolean }) debug: boolean = false; // Debug logging (undocumented)
@@ -909,6 +912,7 @@ export class MeteogramCard extends LitElement {
         ? config.dense_weather_icons
         : true;
     this.meteogramHours = config.meteogram_hours || "48h";
+    this.resolution = parseResolution(config.resolution);
     this.styles = config.styles || {};
     // Add diagnostics option
     this.diagnostics =
@@ -2192,7 +2196,7 @@ export class MeteogramCard extends LitElement {
       this.displayMode, this.focussed, this.aspectRatio, this.layoutMode,
       this.showCloudCover, this.showPressure, this.showPrecipitation,
       this.showWeatherIcons, this.showWind, this.showSun, this.showTooltip,
-      this.denseWeatherIcons, this.meteogramHours, this.animateChanges,
+      this.denseWeatherIcons, this.meteogramHours, this.resolution, this.animateChanges,
       // Not hass itself — that changes constantly — but the two parts of it the chart
       // renders from. Both change rarely, and without them a user switching Home
       // Assistant to another language or to a 24-hour clock would keep the old labels
@@ -3252,7 +3256,7 @@ export class MeteogramCard extends LitElement {
           );
         }
 
-        const slicedData: ForecastData = {
+        const sliced: ForecastData = {
           time: sliceData(data.time),
           temperature: sliceData(data.temperature),
           rain: sliceData(data.rain),
@@ -3266,6 +3270,10 @@ export class MeteogramCard extends LitElement {
           pressure: sliceData(data.pressure),
           units: data.units, // Preserve units from original data
         };
+        // Fold into slots of the resolution chosen for the span shown (4.2).
+        const spanHours = sliced.time.length > 1
+          ? (+sliced.time[sliced.time.length - 1] - +sliced.time[0]) / 3600_000 : 0;
+        const slicedData = aggregate(sliced, stepHoursFor(spanHours, this.resolution));
 
         this.renderMeteogram(
           this.svg,
@@ -3863,10 +3871,9 @@ export class MeteogramCard extends LitElement {
     const hourSpacing = Math.min(dx, maxHourSpacing); // Cap the hour spacing at 45px
 
     // X scale - for wider charts, maintain reasonable hour spacing
-    const x = d3
-      .scaleLinear()
-      .domain([0, N - 1])
-      .range([0, this._chartWidth]);
+    // Placed by time (4.3): evenly spaced slots get the plain linear scale, uneven ones
+    // (hourly turning 6-hourly) are positioned by their timestamps.
+    const x = timeScale(time, this._chartWidth);
 
     // Adjust the actual dx to what's being used by the scale
     dx = x(1) - x(0);

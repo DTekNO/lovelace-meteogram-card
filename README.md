@@ -128,6 +128,7 @@ Below are the main configuration options for the Meteogram Card:
 | dense_weather_icons | boolean  | true            | Show weather icons every hour (true) or every 2 hours (false)                                     |
 | animate             | boolean  | true            | Move the chart to its new shape when the forecast updates, instead of redrawing it (not on resize) |
 | meteogram_hours     | string or number | "48h"   | Hours to display: preset strings (`"8h"`, `"12h"`, `"24h"`, `"48h"`, `"max"`), or any number (e.g., `120` for 120 hours) |
+| resolution          | string           | `auto`  | Time resolution of the plotted slots: `auto` (hourly up to 72 h of span, every 3 hours up to 168 h, every 6 hours beyond), `hourly` or `6h`. Folded slots show mean temperature, cloud cover, pressure and wind speed, the highest gust, the speed-weighted mean direction, the **total** rain over the slot and the most severe weather symbol. Slots are placed by time, so a 6-hour slot is six times as wide as an hourly one. Reads the series the card already has; no extra request. |
 | aspect_ratio        | string   | "16:9"          | Aspect ratio for the chart (e.g., "16:9", "4:3"). Only applies in panel/grid layout modes.      |
 | layout_mode         | string   | "sections"      | Layout mode for the card: "sections", "panel", or "grid"                                        |
 | diagnostics         | boolean  | false           | Show diagnostics/status panel (for troubleshooting)                                               |

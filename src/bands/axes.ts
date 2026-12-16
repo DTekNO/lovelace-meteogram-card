@@ -422,11 +422,23 @@ export function drawDateLabels(ctx: ChartCtx,
         // Ensure the last label does not go outside the chart area
         return r.i === dayStarts.length - 1 ? Math.min(rawX, margin.left + chartWidth - 80) : rawX;
     };
-    const opacityOf = (r: Row) => {
-        if (r.i === dayStarts.length - 1) return 1; // Always show the last day
-        // Hide a label that has less than 100px before the next one
-        return margin.left + x(dayStarts[r.i + 1]) - (margin.left + x(r.d)) < 100 ? 0 : 1;
-    };
+    // A label is shown when at least 100px lie between it and the one shown before it;
+    // the last day is always shown (it is also pulled in from the edge above), so earlier
+    // labels that would collide with it give way. Over a long span this thins the row to
+    // every other or every third day instead of leaving only the first and last.
+    const shown = new Set<number>();
+    {
+        let lastX = -Infinity;
+        const lastRow = rows.length - 1;
+        const lastXPos = lastRow >= 0 ? xOf(rows[lastRow]) : 0;
+        rows.forEach((r, k) => {
+            if (k === lastRow) return;
+            const px = margin.left + x(r.d);
+            if (px - lastX >= 100 && lastXPos - px >= 100) { shown.add(r.i); lastX = px; }
+        });
+        if (lastRow >= 0) shown.add(rows[lastRow].i);
+    }
+    const opacityOf = (r: Row) => (shown.has(r.i) ? 1 : 0);
     const sel = svg.selectAll("text.top-date-label").data(rows, (r: Row) => r.t);
     sel.exit().remove();
     const entering = sel.enter().append("text")

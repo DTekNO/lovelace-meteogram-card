@@ -144,7 +144,7 @@ export function timeScale(times: Date[], width: number): (i: number) => number {
   const ms = times.map((t) => +t);
   const gap0 = ms[1] - ms[0];
   const even = ms.every((m, i) => i === 0 || Math.abs(m - ms[i - 1] - gap0) < 1000);
-  if (even) return (i) => (i * width) / (n - 1);
+  if (even) return (i) => (i / (n - 1)) * width;
   const total = ms[n - 1] - ms[0];
   return (i) => {
     const k = Math.min(Math.max(Math.floor(i), 0), n - 2);
