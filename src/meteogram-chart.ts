@@ -2,7 +2,7 @@ import * as d3 from 'd3';
 import { trnslt } from "./translations";
 import { mapHaConditionToMetnoSymbol } from "./weather-entity";
 import { convertWindSpeed } from "./conversions";
-import { precipSlots, type PrecipSlot } from "./precip";
+import { precipSlots, parseRadius, type PrecipSlot } from "./precip";
 import { isDaylightAt, sunEventsBetween } from "./solar";
 
 /**
@@ -1118,9 +1118,7 @@ export class MeteogramChart {
 
     /** Corner radius of the rain bars, from --meteogram-rain-bar-radius (default 3px). */
     _rainRadius(): number {
-        const raw = getComputedStyle(this.card).getPropertyValue('--meteogram-rain-bar-radius').trim();
-        const v = parseFloat(raw);
-        return Number.isFinite(v) && v >= 0 ? v : 3;
+        return parseRadius(getComputedStyle(this.card).getPropertyValue('--meteogram-rain-bar-radius'));
     }
 
     drawRainBars(

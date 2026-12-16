@@ -41,7 +41,7 @@ Optional: modify styles for the card.
 type: custom:meteogram-card
 styles:
   meteogram-rain-bar-color: "#2196f3"
-  meteogram-rain-max-bar-color: "#90caf9"
+  meteogram-rain-range-color: "#90caf9"
   meteogram-temp-line-color: "#ff9800"
   meteogram-pressure-line-color: "#1976d2"
   meteogram-wind-barb-color: "#388e3c"
@@ -70,7 +70,8 @@ Multiple entities can be cached and retrieved independently.
 - `meteogram-pressure-line-color`
 - `meteogram-timescale-color`
 - `meteogram-rain-bar-color`
-- `meteogram-rain-max-bar-color`
+- `meteogram-rain-range-color` (the min–max range behind each rain bar; the older `meteogram-rain-max-bar-color` still works)
+- `meteogram-rain-bar-radius` (corner radius of the rain bars, default `3px`; `0` for square bars)
 - `meteogram-temp-line-color`
 - `meteogram-wind-barb-color`
 - `meteogram-rain-label-color`
@@ -267,7 +268,7 @@ styles:
 type: custom:meteogram-card
 styles:
   meteogram-rain-bar-color: "#2196f3"
-  meteogram-rain-max-bar-color: "#90caf9"
+  meteogram-rain-range-color: "#90caf9"
   meteogram-temp-line-color: "#ff9800"
   meteogram-pressure-line-color: "#1976d2"
   meteogram-wind-barb-color: "#388e3c"
@@ -309,7 +310,8 @@ You can override the following CSS variables via the `styles` option or your the
 - `meteogram-pressure-line-color`
 - `meteogram-timescale-color`
 - `meteogram-rain-bar-color`
-- `meteogram-rain-max-bar-color`
+- `meteogram-rain-range-color` (the min–max range behind each rain bar; the older `meteogram-rain-max-bar-color` still works)
+- `meteogram-rain-bar-radius` (corner radius of the rain bars, default `3px`; `0` for square bars)
 - `meteogram-temp-line-color`
 - `meteogram-wind-barb-color`
 - `meteogram-rain-label-color`
@@ -323,7 +325,7 @@ For more details and examples, see [doc/STYLES.md][styledoc-url].
 This card fetches weather data from the Met.no API or from a Home Assistant weather entity.  
 If no coordinates or entity are specified, it will use your Home Assistant's configured location.
 
-The card uses the "complete" API endpoint to retrieve the minimum and maximum precipitation amounts where met.no provides them (for the first hours of the forecast). It does not provide a probability of precipitation.
+The card uses the "complete" API endpoint to retrieve the minimum and maximum precipitation amounts where met.no provides them (for the first hours of the forecast). Where it does, each rain bar is a rounded light bar spanning min to max, with a darker marker at the expected amount; where it does not, you get a plain rounded bar at the expected amount. The card does not show a probability of precipitation.
 
 ### Forecast fields the card uses
 
@@ -421,7 +423,8 @@ The following are the default CSS variables for the card. You can override these
   --meteogram-temp-line-color: orange;
   --meteogram-pressure-line-color: #90caf9;
   --meteogram-rain-bar-color: deepskyblue;
-  --meteogram-rain-max-bar-color: #7fdbff;
+  --meteogram-rain-range-color: #7fdbff;
+  --meteogram-rain-bar-radius: 3px;
   --meteogram-rain-label-color: #0058a3;
   --meteogram-rain-max-label-color: #2693e6;
   --meteogram-cloud-color: #b0bec5;

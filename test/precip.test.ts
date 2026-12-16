@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { precipSlots } from "../src/precip";
+import { precipSlots, parseRadius } from "../src/precip";
 
 const t = (n: number) => Array.from({ length: n }, (_, i) => new Date(2026, 0, 1, i));
 
@@ -32,5 +32,16 @@ describe("precipSlots", () => {
   it("keys on time and excludes the last position", () => {
     const s = precipSlots([1, 1, 1], [], [], t(3), 3);
     expect(s.map((x) => x.t)).toEqual([+t(3)[0], +t(3)[1]]);
+  });
+});
+
+describe("parseRadius", () => {
+  it("reads px values and falls back otherwise", () => {
+    expect(parseRadius(" 6px ")).toBe(6);
+    expect(parseRadius("0")).toBe(0);
+    expect(parseRadius("")).toBe(3);
+    expect(parseRadius("-2px")).toBe(3);
+    expect(parseRadius("abc", 5)).toBe(5);
+    expect(parseRadius(undefined)).toBe(3);
   });
 });

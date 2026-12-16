@@ -19,8 +19,8 @@ This document describes the CSS styles used in the Meteogram Card, including how
       --meteogram-pressure-line-color-dark: #90caf9;
       --meteogram-rain-bar-color: deepskyblue;
       --meteogram-rain-bar-color-dark: deepskyblue;
-      --meteogram-rain-max-bar-color: #7fdbff;
-      --meteogram-rain-max-bar-color-dark: #7fdbff;
+      --meteogram-rain-range-color: #7fdbff;
+      --meteogram-rain-bar-radius: 3px;
       --meteogram-rain-label-color: #0058a3;
       --meteogram-rain-label-color-dark: #a3d8ff;
       --meteogram-rain-max-label-color: #2693e6;
@@ -45,6 +45,9 @@ This document describes the CSS styles used in the Meteogram Card, including how
   }
   ```
 
+- Rain bars: `--meteogram-rain-bar-color` is the expected-amount bar and marker, `--meteogram-rain-range-color`
+  the lighter min–max range behind it (the old name `--meteogram-rain-max-bar-color` is still honoured as a
+  fallback), `--meteogram-rain-bar-radius` the corner radius in px (negative or non-numeric values fall back to 3).
 - All chart element rules now reference only the variable, without fallback values in the rule itself.
 
 ## Default Configuration Properties

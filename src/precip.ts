@@ -51,3 +51,9 @@ export function precipSlots(
   }
   return out;
 }
+
+/** Corner radius in px from a raw CSS custom-property value; falls back for empty, negative or non-numeric input. */
+export function parseRadius(raw: string | null | undefined, fallback = 3): number {
+  const v = parseFloat((raw ?? "").trim());
+  return Number.isFinite(v) && v >= 0 ? v : fallback;
+}
