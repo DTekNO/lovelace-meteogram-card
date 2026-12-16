@@ -1,4 +1,4 @@
-import * as d3 from "d3";
+import * as d3 from "../d3-lite";
 import { ANIMATION_MS, type ChartCtx } from "./shared";
 
 /**

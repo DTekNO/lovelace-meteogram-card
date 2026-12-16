@@ -1,4 +1,4 @@
-import * as d3 from "d3";
+import * as d3 from "../d3-lite";
 import { trnslt } from "../translations";
 import { persistentLegend, persistentPath, type ChartCtx } from "./shared";
 

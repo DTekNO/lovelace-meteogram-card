@@ -4,7 +4,7 @@ import {
   jitteredRetryDelayMs,
   refreshDelayAfterExpiryMs,
 } from "./api-status";
-import * as d3 from 'd3';
+import * as d3 from './d3-lite';
 import { customElement, property, state } from "lit/decorators.js";
 import {
   MeteogramCardConfig,

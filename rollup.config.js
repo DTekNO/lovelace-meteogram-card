@@ -31,14 +31,8 @@ export default {
       },
       ecma: 2022,
       compress: true,
-      // mangle: {
-      //   properties: {
-      //     regex: /^_/,
-      //   },
-      // },
     }),
   ],
-  external: [
-    // Remove 'lit' and 'lit/decorators.js' from externals so they are bundled
-  ]
+  // Nothing is external: lit and the D3 parts (see src/d3-lite.ts) are bundled.
+  external: []
 };

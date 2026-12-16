@@ -839,6 +839,7 @@ targets for the sun strip and tooltip trigger.
 **8.1 Tree-shake D3:** replace `import * as d3 from 'd3'` with the specific `d3-scale`,
 `d3-shape`, `d3-selection`, `d3-transition`, `d3-array`, `d3-time-format` imports. Target: ≥ 40 %
 smaller bundle (to be measured against 0.2). *Verify:* `snapshot` no-op, size-check.
+**Done (2027.2.x branch):** `src/d3-lite.ts` re-exports only what the card uses from `d3-selection`, `d3-scale`, `d3-shape`, `d3-axis`, `d3-array`, `d3-format`, `d3-ease` and `d3-transition`. Bundle 784 959 B raw / 161 607 B gzip → 561 877 B / 87 086 B (−28 % raw, −46 % gzip); the snapshot differs only in random gradient ids. The raw size is dominated by `lit` and the card's own code, so the 40 % target is met for gzip, not raw.
 **8.2 Build modernisation:** align `tsconfig` target and terser `ecma` at `es2022` (done early, with the baseline decision), drop the misleading
 comment, add `tsc --noEmit` script, consider Vite/esbuild only if Rollup becomes a burden (not
 proposed by default). *Verify:* CI build, load `dist` in dev harness.

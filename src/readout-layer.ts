@@ -8,7 +8,7 @@
  * elements of that layer, except one namespaced click on the root svg (replaced, never
  * stacked, by the next draw).
  */
-import * as d3 from "d3";
+import * as d3 from "./d3-lite";
 import { createTooltip } from "./tooltip";
 import { indexOfTime, slotAtX, stepIndex, type SlotRef } from "./readout";
 

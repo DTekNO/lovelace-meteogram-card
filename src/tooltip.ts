@@ -5,7 +5,7 @@
  * viewBox scaling and is cleared with the chart on every redraw, instead of needing its
  * own positioning maths and teardown. Used by the sun strip and the point readout.
  */
-import * as d3 from "d3";
+import * as d3 from "./d3-lite";
 
 export interface TooltipOptions {
   /** CSS class of the group; the box and text get `<cls>-box` and `<cls>-text`. */

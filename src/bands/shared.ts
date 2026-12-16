@@ -1,4 +1,4 @@
-import * as d3 from "d3";
+import * as d3 from "../d3-lite";
 
 /**
  * How long an animated change takes, in milliseconds.
