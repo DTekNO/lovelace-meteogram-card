@@ -211,7 +211,7 @@ export class MeteogramCard extends LitElement {
   /** Point readout on hover, tap and keyboard. Config key: `tooltip`; on unless false. */
   @property({ type: Boolean }) showTooltip = true;
   /** The pinned hour, kept across redraws (see readout-layer.ts). */
-  private _readout: ReadoutState = { pinnedMs: null };
+  private _readout: ReadoutState = { pinnedMs: null, focused: false };
   @property({ type: Boolean }) showPrecipitation = true;
   /** Animate changes rather than redrawing them cold. Config key: `animate`. */
   @property({ type: Boolean }) animateChanges = true;
@@ -4240,13 +4240,12 @@ export class MeteogramCard extends LitElement {
     }
   ): void {
     const root = this.shadowRoot;
-    const focused = root?.activeElement;
-    const refocus = !!focused && focused.classList.contains("readout-hit");
     const layer = this._layer(svg, "readout");
     layer.raise();
     const live = root?.getElementById("readout-live");
     if (!this.showTooltip) {
       this._readout.pinnedMs = null;
+      this._readout.focused = false;
       if (live) live.textContent = "";
       return;
     }
@@ -4273,7 +4272,6 @@ export class MeteogramCard extends LitElement {
         "ui.card.meteogram.readout.hint",
         "Forecast details. Use the left and right arrow keys to move between hours, Home and End to jump, Escape to close."
       ),
-      refocus,
       announce: (text) => { if (live) live.textContent = text; },
       describe: (slot: SlotRef) =>
         readoutLines(

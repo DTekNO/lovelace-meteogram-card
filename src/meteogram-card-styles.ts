@@ -304,6 +304,11 @@ export const meteogramCardStyles = css`
         stroke: var(--divider-color, rgba(0, 0, 0, 0.25));
         stroke-width: 1;
     }
+    /* The panel sits over the plot, so under the pointer it would take the hover away from
+       the hit area and the panel would flicker off and on. */
+    .readout-tip {
+        pointer-events: none;
+    }
     .readout-guide {
         stroke: var(--secondary-text-color, #666);
         stroke-width: 1;

@@ -15,6 +15,9 @@ import { indexOfTime, slotAtX, stepIndex, type SlotRef } from "./readout";
 /** Survives redraws; owned by the card. Time, not index: the window moves under it. */
 export interface ReadoutState {
   pinnedMs: number | null;
+  /** The hit area has keyboard focus; kept here because a redraw may remove the element
+   *  (and with it the focus) before the next layer gets to look. */
+  focused: boolean;
 }
 
 export interface ReadoutLayerArgs {
@@ -31,8 +34,6 @@ export interface ReadoutLayerArgs {
   /** Mirrors the panel text for screen readers. */
   announce: (text: string) => void;
   label: string;
-  /** The hit area had keyboard focus before this redraw. */
-  refocus: boolean;
 }
 
 const HOVER_POINTERS = new Set(["mouse", "pen"]);
@@ -118,6 +119,10 @@ export function drawReadoutLayer(a: ReadoutLayerArgs): void {
     if (state.pinnedMs === +slot.t) unpin();
     else pin(slot);
   });
+  hit.on("focus", () => { state.focused = true; });
+  // A removed element blurs on its way out; that is not the user leaving. Whether it is
+  // still attached is only known after the removal has finished.
+  hit.on("blur", () => setTimeout(() => { if (hitNode.isConnected) state.focused = false; }, 0));
   hit.on("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       if (open || state.pinnedMs !== null) {
@@ -152,5 +157,5 @@ export function drawReadoutLayer(a: ReadoutLayerArgs): void {
     if (slot) showSlot(slot, false);
     else state.pinnedMs = null;
   }
-  if (a.refocus) hitNode.focus({ preventScroll: true });
+  if (state.focused) hitNode.focus({ preventScroll: true });
 }
