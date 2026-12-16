@@ -13,6 +13,7 @@
     "lint:fix": "eslint src --fix",
     "snapshot": "node test/snapshot.mjs",
     "test:browser": "node test/run-browser.mjs",
+    "timing": "node test/timing.mjs",
     "snapshot:capture": "node test/snapshot.mjs --capture",
     "test": "vitest run",
     "size": "node tools/size-check.mjs",
