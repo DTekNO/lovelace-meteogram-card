@@ -3,6 +3,7 @@ import { trnslt } from "./translations";
 import { mapHaConditionToMetnoSymbol } from "./weather-entity";
 import { convertWindSpeed } from "./conversions";
 import { precipSlots, parseRadius, type PrecipSlot } from "./precip";
+import { createTooltip } from "./tooltip";
 import { isDaylightAt, sunEventsBetween } from "./solar";
 
 /**
@@ -286,41 +287,19 @@ export class MeteogramChart {
         const TAP_ABOVE = 12;
         const TAP_BELOW = 6;
 
-        // Tap-to-show panel. Kept inside the svg rather than floated over it as HTML:
-        // it then shares the chart's viewBox scaling and is cleared with the chart on
-        // every redraw, instead of needing its own positioning maths and teardown.
-        const tip = group.append("g").attr("class", "sun-strip-tip").style("display", "none");
-        const tipBox = tip.append("rect").attr("class", "sun-strip-tip-box").attr("rx", 4);
-        const tipText = tip.append("text").attr("class", "sun-strip-tip-text");
-        let openKey: string | null = null;
+        // Tap-to-show panel: the shared one (tooltip.ts), clamped to the plot so a run at
+        // either end of the window stays readable.
+        const tip = createTooltip(group, {
+            cls: "sun-strip-tip",
+            left: margin.left,
+            right: margin.left + chartWidth,
+        });
+        const hideTip = () => tip.hide();
 
-        const hideTip = () => {
-            tip.style("display", "none");
-            openKey = null;
-        };
-
+        // Tapping the open target again closes it — the only dismissal gesture that is
+        // discoverable without adding a close button to a 10px strip.
         const showTip = (key: string, label: string, cx: number) => {
-            // Tapping the open target again closes it — the only dismissal gesture that
-            // is discoverable without adding a close button to a 10px strip.
-            if (openKey === key) {
-                hideTip();
-                return;
-            }
-            openKey = key;
-            tipText.text(label);
-            tip.style("display", null);
-            // Measured only once visible: getComputedTextLength reports 0 while the
-            // group is display:none.
-            const padX = 6;
-            const w = (tipText.node() as SVGTextElement).getComputedTextLength() + padX * 2;
-            const h = 18;
-            // Clamped to the plot, so a run at either end of the window stays readable
-            // instead of hanging off the card.
-            const left = Math.max(margin.left,
-                                  Math.min(cx - w / 2, margin.left + chartWidth - w));
-            const top = y + stripHeight + 4;
-            tipBox.attr("x", left).attr("y", top).attr("width", w).attr("height", h);
-            tipText.attr("x", left + padX).attr("y", top + h - 5);
+            tip.show(key, label, cx, y + stripHeight + 4);
         };
 
         // Resolved once per draw rather than once per run.
