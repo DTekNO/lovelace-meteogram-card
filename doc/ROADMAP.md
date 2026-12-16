@@ -665,6 +665,13 @@ status-tracked roadmap (see open question Q9). *Files:* docs only.
 
 #### Phase 1 — Rain: rounded min/max range bars *(first feature; the roadmap's own "do this first")*
 
+**Status: implemented (1.1–1.5 except docs).** `src/precip.ts` (`precipSlots`, unit-tested), one rounded
+rect per slot in `drawRainBars` (range slots min→max class `rain-max-bar`, others zero→expected class
+`rain-bar`), expected-amount rule `line.rain-expected`, labels show max at the bar top, tokens
+`--meteogram-rain-range-color` (old `-max-bar-color` still honoured) and `--meteogram-rain-bar-radius`
+(default 3 px). The `*0.7` height fudge was dropped: bars now use the true scale. Browser test
+`test/rain-range.mjs`. Still open: README/STYLES.md token docs (1.5), `rain-max-label` removed.
+
 Constraint carried from `ANIMATION.md`: keep the join keyed on `d.t`, enter/update/exit intact.
 
 **1.1 Pure precipitation model.** New `src/precip.ts` with

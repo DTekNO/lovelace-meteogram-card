@@ -4076,6 +4076,7 @@ export class MeteogramCard extends LitElement {
         this._chartRenderer.drawRainBars(
           this._layer(chart, "rain", false),
           rainConverted,
+          rainMinConverted,
           rainMaxConverted,
           N,
           time,
@@ -4089,6 +4090,7 @@ export class MeteogramCard extends LitElement {
         this._chartRenderer.drawRainBars(
           this._layer(chart, "rain", false),
           rainConverted,
+          rainMinConverted,
           rainMaxConverted,
           N,
           time,

@@ -85,11 +85,11 @@ const r = await page.evaluate(async (CFG) => {
     tick();
   });
 
-  const live = heights(el.shadowRoot.querySelector("#chart svg"), "rect.rain-bar");
+  const live = heights(el.shadowRoot.querySelector("#chart svg"), "rect.rain-bar, rect.rain-max-bar");
   const entry = Cls._chartCache.get(el._renderSignature);
   if (!entry) return { error: "nothing was handed over" };
   const doc = new DOMParser().parseFromString(entry.markup, "image/svg+xml");
-  const stored = heights(doc, "rect.rain-bar");
+  const stored = heights(doc, "rect.rain-bar, rect.rain-max-bar");
 
   return {
     animated: !el._remountDraw,

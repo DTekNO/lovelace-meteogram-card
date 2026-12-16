@@ -105,11 +105,11 @@ export const meteogramCardStyles = css`
     }
 
     .rain-max-bar {
-        fill: var(--meteogram-rain-max-bar-color, #7fdbff);
+        fill: var(--meteogram-rain-range-color, var(--meteogram-rain-max-bar-color, #7fdbff));
         opacity: 0.5;
     }
     :host([dark]) .rain-max-bar {
-        fill: var(--meteogram-rain-max-bar-color, #7fdbff);
+        fill: var(--meteogram-rain-range-color, var(--meteogram-rain-max-bar-color, #7fdbff));
     }
 
     .rain-label {
@@ -122,14 +122,10 @@ export const meteogramCardStyles = css`
         fill: var(--meteogram-rain-label-color, #a3d8ff);
     }
 
-    .rain-max-label {
-        font: var(--meteogram-label-font-size, 0.875rem) sans-serif;
-        text-anchor: middle;
-        font-weight: bold;
-        fill: var(--meteogram-rain-max-bar-color, #2693e6);
-    }
-    :host([dark]) .rain-max-label {
-        fill: var(--meteogram-rain-max-bar-color, #2693e6);
+    .rain-expected {
+        stroke: var(--meteogram-rain-bar-color, deepskyblue);
+        stroke-width: 2;
+        stroke-linecap: round;
     }
 
     .legend {

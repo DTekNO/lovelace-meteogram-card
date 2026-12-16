@@ -2,6 +2,7 @@ import * as d3 from 'd3';
 import { trnslt } from "./translations";
 import { mapHaConditionToMetnoSymbol } from "./weather-entity";
 import { convertWindSpeed } from "./conversions";
+import { precipSlots, type PrecipSlot } from "./precip";
 import { isDaylightAt, sunEventsBetween } from "./solar";
 
 /**
@@ -1115,9 +1116,17 @@ export class MeteogramChart {
             .attr("stroke-width", 1);
     }
 
+    /** Corner radius of the rain bars, from --meteogram-rain-bar-radius (default 3px). */
+    _rainRadius(): number {
+        const raw = getComputedStyle(this.card).getPropertyValue('--meteogram-rain-bar-radius').trim();
+        const v = parseFloat(raw);
+        return Number.isFinite(v) && v >= 0 ? v : 3;
+    }
+
     drawRainBars(
         chart: any,
         rain: (number|null)[],
+        rainMin: (number|null)[],
         rainMax: (number|null)[],
         N: number,
         /** Forecast times, used as the join key — see joinBars. */
@@ -1144,33 +1153,26 @@ export class MeteogramChart {
 
         const animate = this.animating;
         const DUR = ANIMATION_MS;
-        /** Height of a bar, with the 2px floor that keeps a trace of rain visible. */
-        const barHeight = (v: number) => {
-            const h = this.card._chartHeight - yPrecip(v);
-            return h < 2 && v > 0 ? 2 : h * 0.7;
-        };
-        const barX = (d: any) => x(d.index) + dx / 2 - barWidth / 2;
-        const barY = (d: any) => yPrecip(0) - barHeight(d.value);
+        const radius = this._rainRadius();
         const baseline = yPrecip(0);
+        const MIN_H = 2;
+        // Geometry of a slot's bar: range slots span min..max, others zero..expected.
+        const barTop = (d: PrecipSlot) => {
+            const top = yPrecip(d.hasRange ? d.max : d.expected);
+            return Math.min(top, baseline - MIN_H);
+        };
+        const barBottom = (d: PrecipSlot) => (d.hasRange ? Math.min(yPrecip(d.min), baseline) : baseline);
+        const barY = (d: PrecipSlot) => Math.min(barTop(d), barBottom(d) - MIN_H);
+        const barHeight = (d: PrecipSlot) => Math.max(MIN_H, barBottom(d) - barTop(d));
+        const barX = (d: PrecipSlot) => x(d.index) + dx / 2 - barWidth / 2;
+        const rx = Math.min(barWidth / 2, radius);
 
         /**
          * Join one set of bars, growing new ones out of the baseline and shrinking
-         * departing ones back into it.
-         *
-         * Attributes are set in the order the enter-only code used, so the serialised
-         * output is unchanged — the snapshot comparison is byte-level and would
-         * otherwise fail on attribute order alone.
+         * departing ones back into it. Keyed by forecast time (d.t), not index: the
+         * forecast window slides, and a bar must follow its hour.
          */
-        const joinBars = (cls: string, rows: any[]): any => {
-            // Keyed by the forecast time, not the array index.
-            //
-            // A forecast is a window that slides: an hour later the earliest slot is
-            // gone and everything has shifted down one index. Keyed by index, the bar
-            // for 14:00 would silently become the bar for 15:00 — the element keeps its
-            // identity while the thing it represents changes underneath it, so values
-            // morph in place instead of the chart moving. Keyed by time, 14:00 stays
-            // 14:00 and slides left, hours that fall off the start exit, and new hours
-            // enter at the far end.
+        const joinBars = (cls: string, rows: PrecipSlot[]): any => {
             const sel = chart.selectAll(`rect.${cls}`).data(rows, (d: any) => d.t);
 
             const leaving = sel.exit();
@@ -1186,7 +1188,9 @@ export class MeteogramChart {
                 .attr("x", barX)
                 .attr("y", barY)
                 .attr("width", barWidth)
-                .attr("height", (d: any) => barHeight(d.value))
+                .attr("height", barHeight)
+                .attr("rx", rx)
+                .attr("ry", rx)
                 .attr("fill", "currentColor");
             if (animate) entering.attr("y", baseline).attr("height", 0);
 
@@ -1195,162 +1199,80 @@ export class MeteogramChart {
                 all.transition().duration(DUR)
                     .attr("x", barX).attr("y", barY)
                     .attr("width", barWidth)
-                    .attr("height", (d: any) => barHeight(d.value));
+                    .attr("height", barHeight)
+                    .attr("rx", rx).attr("ry", rx);
             } else {
                 all.attr("x", barX).attr("y", barY)
                     .attr("width", barWidth)
-                    .attr("height", (d: any) => barHeight(d.value));
+                    .attr("height", barHeight)
+                    .attr("rx", rx).attr("ry", rx);
             }
-            // Entering elements are appended at the end, so without this the document
-            // order drifts away from the data order every time a bar appears.
             all.order();
             return all;
         };
 
-        // Only draw rainMax bars if precipitation min/max data is available
-        if (this.card._dataAvailability.precipitationMinMax) {
-            // Draw the max rain range bars first (only for non-null values)
-            const rainMaxData = rainMax.slice(0, N - 1)
-                .map((d, i) => ({ value: d, index: i, t: time[i] ? +time[i] : i }))
-                .filter(d => d.value !== null && d.value > 0);
-            joinBars("rain-max-bar", rainMaxData);
-        } else {
-            joinBars("rain-max-bar", []);
+        const slots = precipSlots(rain, rainMin, rainMax, time, N);
+        // Range slots: one rounded min..max bar. Others: zero..expected, rounded top.
+        joinBars("rain-max-bar", slots.filter(s => s.hasRange));
+        joinBars("rain-bar", slots.filter(s => !s.hasRange)).raise();
+
+        // Expected-amount marker inside the range: a rule across the bar.
+        {
+            const rows = slots.filter(s => s.hasRange);
+            const sel = chart.selectAll("line.rain-expected").data(rows, (d: any) => d.t);
+            sel.exit().remove();
+            const ent = sel.enter().append("line").attr("class", "rain-expected");
+            const all = ent.merge(sel);
+            const set = (g: any) => g
+                .attr("x1", barX).attr("x2", (d: PrecipSlot) => barX(d) + barWidth)
+                .attr("y1", (d: PrecipSlot) => yPrecip(d.expected))
+                .attr("y2", (d: PrecipSlot) => yPrecip(d.expected));
+            if (animate) {
+                ent.call(set);
+                all.transition().duration(DUR).call(set);
+            } else {
+                all.call(set);
+            }
+            all.raise();
         }
 
-        // Draw main rain bars (foreground, deeper blue) - filter out null values
-        const rainBarData = rain.slice(0, N - 1)
-                .map((d, i) => ({ value: d, index: i, t: time[i] ? +time[i] : i }))
-                .filter(d => d.value !== null && d.value > 0);
-        
-        // Raised over the max bars: the two sets share a layer, and a max bar entering
-        // on a later redraw would otherwise be appended after the rain bars and paint
-        // over them. No effect on a first render, where they are already in this order.
-        joinBars("rain-bar", rainBarData).raise();
-
-        // Add main rain labels (show if rain > 0) - filter out null values
-        const rainLabelData = rain.slice(0, N - 1).map((d, i) => ({ value: d, index: i })).filter(d => d.value !== null && d.value > 0);
-        
-        // Measure label widths and determine which to show
+        // Labels: the top of each bar (max for range slots, expected otherwise),
+        // thinned by width so neighbours never overlap. Larger values win.
+        const labelRows = slots.map((d) => {
+            const v = d.hasRange ? d.max : d.expected;
+            return { ...d, value: v, labelText: v < 1 ? v.toFixed(1) : v.toFixed(0), xPos: x(d.index) + dx / 2, width: 0 };
+        });
         const tempRainText = chart.append("text")
             .attr("class", "rain-label")
             .style("visibility", "hidden");
-        
-        const rainLabelsWithWidth = rainLabelData.map((d: any) => {
-            const labelText = d.value < 1 ? d.value.toFixed(1) : d.value.toFixed(0);
-            tempRainText.text(labelText);
-            const bbox = (tempRainText.node() as SVGTextElement).getBBox();
-            return {
-                ...d,
-                labelText,
-                xPos: x(d.index) + dx / 2,
-                width: bbox.width
-            };
-        });
-        
+        for (const d of labelRows) {
+            tempRainText.text(d.labelText);
+            d.width = (tempRainText.node() as SVGTextElement).getBBox().width;
+        }
         tempRainText.remove();
-        
-        // Sort by value (descending) to prioritize showing higher values
-        const sortedRainLabels = [...rainLabelsWithWidth].sort((a, b) => b.value - a.value);
-        
-        // Determine which labels to show (avoid overlaps)
-        const minGap = 4; // Minimum pixels between rain labels
+
+        const minGap = 4;
         const rainLabelsToShow = new Set<number>();
         const occupiedRanges: Array<{start: number, end: number}> = [];
-        
-        for (const label of sortedRainLabels) {
-            const labelStart = label.xPos - label.width / 2;
-            const labelEnd = label.xPos + label.width / 2;
-            
-            // Check if this label overlaps with any already shown label
-            const overlaps = occupiedRanges.some(range => 
-                (labelStart - minGap < range.end) && (labelEnd + minGap > range.start)
-            );
-            
-            if (!overlaps) {
+        for (const label of [...labelRows].sort((a, b) => b.value - a.value)) {
+            const start = label.xPos - label.width / 2;
+            const end = label.xPos + label.width / 2;
+            if (!occupiedRanges.some(r => (start - minGap < r.end) && (end + minGap > r.start))) {
                 rainLabelsToShow.add(label.index);
-                occupiedRanges.push({start: labelStart, end: labelEnd});
+                occupiedRanges.push({start, end});
             }
         }
-        
+
         chart.selectAll(".rain-label")
-            .data(rainLabelsWithWidth)
+            .data(labelRows)
             .enter()
             .append("text")
             .attr("class", "rain-label")
             .attr("x", (d: any) => d.xPos)
-            .attr("y", (d: any) => {
-                const h = this.card._chartHeight - yPrecip(d.value);
-                const scaledH = h < 2 && d.value > 0 ? 2 : h * 0.7;
-                return yPrecip(0) - scaledH - 4; // 4px above the top of the bar
-            })
+            .attr("y", (d: any) => barY(d) - 4) // 4px above the top of the bar
             .attr("text-anchor", "middle")
             .text((d: any) => d.labelText)
             .attr("opacity", (d: any) => rainLabelsToShow.has(d.index) ? 1 : 0);
-
-        // Add max rain labels (only if precipitation min/max data is available)
-        if (this.card._dataAvailability.precipitationMinMax) {
-            const rainMaxLabelData = rainMax.slice(0, N - 1).map((d, i) => ({ value: d, index: i })).filter(d => d.value !== null);
-            
-            // Measure label widths and determine which to show
-            const tempMaxText = chart.append("text")
-                .attr("class", "rain-max-label")
-                .style("visibility", "hidden");
-            
-            const rainMaxLabelsWithWidth = rainMaxLabelData.map((d: any) => {
-                const rainValue = rain?.[d.index] ?? 0;
-                const labelText = d.value < 1 ? d.value.toFixed(1) : d.value.toFixed(0);
-                tempMaxText.text(labelText);
-                const bbox = (tempMaxText.node() as SVGTextElement).getBBox();
-                return {
-                    ...d,
-                    rainValue,
-                    labelText,
-                    xPos: x(d.index) + dx / 2,
-                    width: bbox.width,
-                    shouldShow: d.value > rainValue
-                };
-            }).filter((d: any) => d.shouldShow);
-            
-            tempMaxText.remove();
-            
-            // Sort by value (descending) to prioritize showing higher max values
-            const sortedMaxLabels = [...rainMaxLabelsWithWidth].sort((a, b) => b.value - a.value);
-            
-            // Determine which labels to show (avoid overlaps)
-            const minGap = 4;
-            const rainMaxLabelsToShow = new Set<number>();
-            const maxOccupiedRanges: Array<{start: number, end: number}> = [];
-            
-            for (const label of sortedMaxLabels) {
-                const labelStart = label.xPos - label.width / 2;
-                const labelEnd = label.xPos + label.width / 2;
-                
-                const overlaps = maxOccupiedRanges.some(range => 
-                    (labelStart - minGap < range.end) && (labelEnd + minGap > range.start)
-                );
-                
-                if (!overlaps) {
-                    rainMaxLabelsToShow.add(label.index);
-                    maxOccupiedRanges.push({start: labelStart, end: labelEnd});
-                }
-            }
-            
-            chart.selectAll(".rain-max-label")
-                .data(rainMaxLabelsWithWidth)
-                .enter()
-                .append("text")
-                .attr("class", "rain-max-label")
-                .attr("x", (d: any) => d.xPos)
-                .attr("y", (d: any) => {
-                    const h = this.card._chartHeight - yPrecip(d.value);
-                    const scaledH = h < 2 && d.value > 0 ? 2 : h * 0.7;
-                    return yPrecip(0) - scaledH - 18; // 18px above the top of the max bar
-                })
-                .attr("text-anchor", "middle")
-                .text((d: any) => d.labelText)
-                .attr("opacity", (d: any) => rainMaxLabelsToShow.has(d.index) ? 1 : 0);
-        }
 
         // Add precipitation legend if coordinates are provided
         if (legendX !== undefined && legendY !== undefined) {
