@@ -3,9 +3,10 @@ import { trnslt } from "./translations";
 import { mapHaConditionToMetnoSymbol } from "./weather-entity";
 import { convertWindSpeed } from "./conversions";
 import { precipSlots, parseRadius, type PrecipSlot } from "./precip";
-import { ANIMATION_MS, persistentPath, type BandArgs, type ChartCtx } from "./bands/shared";
+import { ANIMATION_MS, type BandArgs, type ChartCtx } from "./bands/shared";
 import { drawTemperatureLine } from "./bands/temperature";
 import { drawCloudBand } from "./bands/cloud";
+import { drawPressureLine } from "./bands/pressure";
 import { createTooltip } from "./tooltip";
 import { isDaylightAt, sunEventsBetween } from "./solar";
 
@@ -165,6 +166,8 @@ export class MeteogramChart implements ChartCtx {
     constructor(cardInstance: any) {
         this.card = cardInstance;
     }
+
+    drawPressureLine(...a: BandArgs<typeof drawPressureLine>) { return drawPressureLine(this, ...a); }
 
     drawCloudBand(...a: BandArgs<typeof drawCloudBand>) { return drawCloudBand(this, ...a); }
 
@@ -1063,53 +1066,6 @@ export class MeteogramChart implements ChartCtx {
                     const haLocale = this.card.getHaLocale();
                     return dt.toLocaleDateString(haLocale, {weekday: "short", day: "2-digit", month: "short"});
                 });
-        }
-    }
-    public drawPressureLine(chart: any, pressure: (number|null)[], x: any, yPressure: any, legendX?: number, legendY?: number) {
-    //
-        const pressureLine = d3.line<number | null>()
-            .defined((d: number | null) => d !== null && typeof d === "number" && !isNaN(d))
-            .x((_: number | null, i: number) => x(i))
-            .y((d: number | null) => yPressure(d as number));
-
-        // Still cleared by hand: the axis and legend below are built fresh each draw.
-        chart.selectAll(":scope > *:not(path.pressure-line)").remove();
-        persistentPath(this, chart, "pressure-line", pressureLine(pressure) ?? "",
-            // Ensure no area fill, let CSS handle stroke
-            (sel: any) => sel.attr("fill", "none")).datum(pressure);
-
-        // Draw right-side pressure axis
-        const pressureDomain = yPressure.domain();
-        const minPressure = Math.ceil(pressureDomain[0] / 10) * 10; // Round to nearest 10
-        const maxPressure = Math.floor(pressureDomain[1] / 10) * 10; // Round to nearest 10
-        const pressureTicks = [];
-        for (let p = minPressure; p <= maxPressure; p += 10) { // Increment by 10 instead of 1
-            pressureTicks.push(p);
-        }
-        chart.append("g")
-            .attr("class", "pressure-axis")
-            .attr("transform", `translate(${this.card._chartWidth}, 0)`)
-            .call(d3.axisRight(yPressure)
-                .tickValues(pressureTicks)
-                .tickFormat(d3.format('d') as any));
-
-        // Always draw axis label (if not in focussed mode)
-        if (!this.card.focussed && this.card.displayMode !== "core") {
-            chart.append("text")
-                .attr("class", "axis-label")
-                .attr("text-anchor", "middle")
-                .attr("transform", `translate(${this.card._chartWidth + this.card._margin.right-20},${yPressure.range()[0] / 2}) rotate(90)`)
-                .text(trnslt(this.card.hass, "ui.card.meteogram.attributes.air_pressure", "Pressure") + " (" + this.card._pressureUnit + ")");
-        }
-
-        // Draw colored top legend if coordinates are provided
-        if (legendX !== undefined && legendY !== undefined) {
-            chart.append("text")
-                .attr("class", "legend legend-pressure")
-                .attr("x", legendX)
-                .attr("y", legendY)
-                .attr("text-anchor", "start")
-                .text(trnslt(this.card.hass, "ui.card.meteogram.attributes.air_pressure", "Pressure") + " (" + this.card._pressureUnit + ")");
         }
     }
 
