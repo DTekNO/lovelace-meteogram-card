@@ -120,9 +120,14 @@ export function drawReadoutLayer(a: ReadoutLayerArgs): void {
     else pin(slot);
   });
   hit.on("focus", () => { state.focused = true; });
-  // A removed element blurs on its way out; that is not the user leaving. Whether it is
-  // still attached is only known after the removal has finished.
-  hit.on("blur", () => setTimeout(() => { if (hitNode.isConnected) state.focused = false; }, 0));
+  // A redraw removes the focused element, and that blurs it too, so a blur alone is not
+  // the user leaving. They have left when focus has gone to some other element; focus
+  // that has gone nowhere (the element was removed) is kept to be restored.
+  hit.on("blur", () => setTimeout(() => {
+    const ae = document.activeElement;
+    const host = (hitNode.getRootNode() as ShadowRoot).host;
+    if (ae && ae !== document.body && ae !== host) state.focused = false;
+  }, 0));
   hit.on("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       if (open || state.pinnedMs !== null) {
@@ -157,5 +162,15 @@ export function drawReadoutLayer(a: ReadoutLayerArgs): void {
     if (slot) showSlot(slot, false);
     else state.pinnedMs = null;
   }
-  if (state.focused) hitNode.focus({ preventScroll: true });
+  if (state.focused) {
+    // A chart drawn beside the old one is still hidden when this runs, and a hidden
+    // element cannot take focus: try again each frame for a short while.
+    const regain = (left: number) => {
+      if (!hitNode.isConnected) return;
+      hitNode.focus({ preventScroll: true });
+      const owner = hitNode.getRootNode() as Document | ShadowRoot;
+      if (owner.activeElement !== hitNode && left > 0) requestAnimationFrame(() => regain(left - 1));
+    };
+    regain(40);
+  }
 }
