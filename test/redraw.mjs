@@ -183,6 +183,39 @@ async function main() {
   check("meteogramDebug() turns debug on", hook.on === true, hook.said);
   check("meteogramDebug(false) turns it off", hook.off === false);
 
+  // Drawing budget (plan 8.3): one full redraw of the longest span stays under 30 ms
+  // (median of 7, after warm-up; the machine running this is not slower than 3x).
+  const budget = await page.evaluate(async () => {
+    const card = document.querySelector("meteogram-card");
+    card.setConfig({ ...(card._config ?? {}), meteogram_hours: "240", show_wind: true, show_pressure: true });
+    await new Promise((ok) => setTimeout(ok, 1500));
+    const t = [];
+    for (let i = 0; i < 9; i++) {
+      const a = performance.now();
+      card._forceNextDraw = true;
+      await card._drawMeteogram("budget");
+      while (card._chartRenderInProgress) await new Promise((ok) => setTimeout(ok, 0));
+      t.push(performance.now() - a);
+    }
+    return t.slice(2).sort((x, y) => x - y)[3];
+  });
+  check("a 240 h redraw takes under 30 ms (median)", budget < 30, `${budget.toFixed(1)} ms`);
+
+  // Resize notifications within one frame are handled once.
+  const handled = await page.evaluate(async () => {
+    const card = document.querySelector("meteogram-card");
+    let n = 0;
+    const orig = card._onResize.bind(card);
+    card._onResize = (e) => { n++; return orig(e); };
+    const box = card.shadowRoot.querySelector("#chart");
+    for (let i = 0; i < 6; i++) { box.style.width = `${700 + i * 20}px`; box.getBoundingClientRect(); }
+    for (let i = 0; i < 4; i++) await new Promise((ok) => requestAnimationFrame(ok));
+    box.style.width = "";
+    card._onResize = orig;
+    return n;
+  });
+  check("a burst of resizes in one frame is handled once", handled === 1, `${handled} calls`);
+
   check("no page errors", errors.length === 0, errors.join("; "));
 
   // One draw per load. The draw used to resolve the location itself and assign

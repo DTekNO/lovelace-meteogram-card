@@ -266,6 +266,8 @@ export class MeteogramCard extends LitElement {
 
   // Track element size for resize detection
   private _resizeObserver: ResizeObserver | null = null;
+  private _resizeFrame = 0;
+  private _pendingResizeEntries: ResizeObserverEntry[] | null = null;
   private _lastWidth = 0;
   private _lastHeight = 0;
   private _lastResizeTime = 0; // <-- Add this missing property
@@ -1854,7 +1856,19 @@ export class MeteogramCard extends LitElement {
   // Set up resize observer to detect size changes
   private _setupResizeObserver() {
     if (!this._resizeObserver) {
-      this._resizeObserver = new ResizeObserver(this._onResize.bind(this));
+      this._resizeObserver = new ResizeObserver((entries) => {
+        // Several notifications inside one frame are one resize: keep the newest
+        // and handle it once, just before the next paint.
+        if (entries.length === 0) return;
+        this._pendingResizeEntries = entries;
+        if (this._resizeFrame) return;
+        this._resizeFrame = requestAnimationFrame(() => {
+          this._resizeFrame = 0;
+          const pending = this._pendingResizeEntries;
+          this._pendingResizeEntries = null;
+          if (pending) this._onResize(pending);
+        });
+      });
     }
 
     // We need to wait for the element to be in the DOM
@@ -1868,6 +1882,11 @@ export class MeteogramCard extends LitElement {
 
   // Clean up resize observer
   private _teardownResizeObserver() {
+    if (this._resizeFrame) {
+      cancelAnimationFrame(this._resizeFrame);
+      this._resizeFrame = 0;
+    }
+    this._pendingResizeEntries = null;
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
       this._resizeObserver = null;
