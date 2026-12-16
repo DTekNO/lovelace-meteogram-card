@@ -27,7 +27,7 @@ export default {
     }),
     !dev && terser({
       format: {
-        comments: false // Keep comments to preserve the banner
+        comments: false // drop all comments, including licence banners
       },
       ecma: 2022,
       compress: true,

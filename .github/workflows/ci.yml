@@ -15,7 +15,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: node tools/size-check.mjs
