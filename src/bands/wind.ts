@@ -18,7 +18,7 @@ export function drawWindBand(ctx: ChartCtx,
     windDirection: (number|null)[],
     windSpeedUnit: string
 ) {
-    const windBandYOffset = margin.top + ctx.card._chartHeight;
+    const windBandYOffset = margin.top + ctx.card._chartHeight + (ctx.card._pressureBand ?? 0);
     // Select-or-append: the layer no longer clears itself, so appending a fresh
     // group each draw would stack a new copy of the whole band every time.
     // By structure, not a class: it is the layer's only child group, so no marker

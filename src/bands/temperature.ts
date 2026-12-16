@@ -192,15 +192,6 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
         const stops = gradientElement.selectAll('stop');
     }
 
-        // Always draw axis label (if not in focussed mode)
-        if (!ctx.card.focussed && ctx.card.displayMode !== "core") {
-            chart.append("text")
-                .attr("class", "axis-label")
-                .attr("text-anchor", "middle")
-                .attr("transform", `translate(${-ctx.card._margin.left + 20},${yTemp.range()[0] / 2}) rotate(-90)`)
-                .text(trnslt(ctx.card.hass, "ui.card.meteogram.attributes.temperature", "Temperature") + " (" + ctx.card._tempUnit + ")");
-        }
-
         // Draw colored top legend if coordinates are provided
         persistentLegend(chart, "legend-temp", legendX, legendY,
             trnslt(ctx.card.hass, "ui.card.meteogram.attributes.temperature", "Temperature") + " (" + ctx.card._tempUnit + ")");

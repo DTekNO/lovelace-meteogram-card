@@ -79,7 +79,7 @@ Multiple entities can be cached and retrieved independently.
 - ...and more (see [doc/STYLES.md](doc/STYLES.md) for the full list)
   Displays wind speed, direction, and gusts using professional-style wind barbs with pennants.
 - **Barometric Pressure**  
-  Shows the pressure trend over the next 48 hours with an optional right-side axis.
+  A thin strip under the plot shows where pressure is falling (warm) or rising (cool) and how fast; a stronger colour means a faster change, a lightening toward the end means it is slowing. The curve itself is optional (`show_pressure: true`) and has no axis.
 
 ### Customizable Options
   Configure various display options like cloud cover, pressure, weather icons, wind, and rain.
@@ -119,7 +119,7 @@ Below are the main configuration options for the Meteogram Card:
 | altitude            | number   | HA's default    | Altitude in metres. **Recommended** — met.no uses it to place the forecast vertically.             |
 | entity_id           | string   | none            | Weather entity to use as data source                                                              |
 | show_cloud_cover    | boolean  | true            | Show/hide cloud cover visualization                                                               |
-| show_pressure       | boolean  | true            | Show/hide pressure curve                                                                          |
+| show_pressure       | boolean  | false           | Also draw the pressure curve (no axis). The trend strip under the plot is always shown when the forecast has pressure. |
 | show_precipitation  | boolean  | true            | Show/hide precipitation visualization                                             |
 | show_weather_icons  | boolean  | true            | Show/hide weather icons                                                                           |
 | show_wind           | boolean  | true            | Show/hide wind barbs section                                                                      |

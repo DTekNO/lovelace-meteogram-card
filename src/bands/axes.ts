@@ -1,32 +1,15 @@
 import { ANIMATION_MS, type ChartCtx } from "./shared";
 
 /**
- * The four border lines. They persist across redraws and are only moved, so a resize or
- * a change of plot height does not rebuild them. Top and right/left are heavier than
- * the bottom, as they always were.
+ * Phase 5.1: the card has no outer frame. Kept as a function so a frame left by an
+ * earlier draw (the layer persists) is removed.
  */
-export function drawGridOutline(ctx: ChartCtx, chart: any) {
-    const w = ctx.card._chartWidth;
-    const h = ctx.card._chartHeight;
-    // [x1, x2, y1, y2, stroke-width]
-    const edges: Array<[number, number, number, number, number | null]> = [
-        [0, w, 0, 0, 3],
-        [0, w, h, h, null],
-        [w, w, 0, h, 3],
-        [0, 0, 0, h, 3],
-    ];
-    const sel = chart.selectAll("line.line").data(edges);
-    const entering = sel.enter().append("line").attr("class", "line");
-    const all = entering.merge(sel);
-    all.attr("x1", (e: any) => e[0]).attr("x2", (e: any) => e[1])
-        .attr("y1", (e: any) => e[2]).attr("y2", (e: any) => e[3])
-        .attr("stroke", "var(--meteogram-grid-color, #e0e0e0)")
-        .attr("stroke-width", (e: any) => e[4]);
-    // The bottom edge has the default width; an attribute left at null is removed.
+export function drawGridOutline(_ctx: ChartCtx, chart: any) {
+    chart.selectAll("line.line").remove();
 }
 
 export function drawBottomHourLabels(ctx: ChartCtx, svg: any, time: Date[], margin: any, x: any, windBandHeight: number, _width: number) {
-    const hourLabelY = margin.top + ctx.card._chartHeight + windBandHeight + 15;
+    const hourLabelY = margin.top + ctx.card._chartHeight + (ctx.card._pressureBand ?? 0) + windBandHeight + 15;
     
     // Detect transition from hourly to 6-hourly data
     let transitionIdx = time.length;
@@ -351,7 +334,7 @@ function moveLabels(ctx: ChartCtx, existing: any, x: (d: any, i: number) => numb
     }
 }
 
-export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, d3: any, x: any, yTemp: any, N: number, margin: any, dayStarts: number[], tickOvershoot: number = 12) {
+export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, _d3: any, x: any, _yTemp: any, _N: number, margin: any, dayStarts: number[], tickOvershoot: number = 12) {
     // Day boundary ticks. They normally poke 12px above the top line to mark
     // midnight; with the sun strip enabled that space belongs to the strip, which
     // marks midnight itself, so the caller passes 0 and the tick stops at the line.
@@ -371,33 +354,9 @@ export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, d3: any, x: a
     // as #1a237e, and an inline attribute beats the rule — so the variable existed,
     // was documented, and did nothing.
 
-    // The groups below persist; calling an axis again updates its ticks in place.
-    const group = (cls: string) => {
-        const g = chart.select(`:scope > g.${cls}`);
-        return g.empty() ? chart.append("g").attr("class", cls) : g;
-    };
-
-    // Always add temperature Y axis (left side)
-    group("temperature-axis")
-        .call(d3.axisLeft(yTemp)
-            .tickFormat((d: any) => `${d}`));
-
-    // Temperature Y axis for horizontal grid lines (no numbers)
-    group("grid")
-        .call(d3.axisLeft(yTemp)
-            .tickSize(-ctx.card._chartWidth)
-            .tickFormat(() => ""));
-
-    // Vertical gridlines
-    const cols = group("xgrid").selectAll("line").data(d3.range(N));
-    cols.exit().remove();
-    cols.enter().append("line")
-        .attr("x1", (i: number) => x(i)).attr("x2", (i: number) => x(i))
-        .attr("y1", 0).attr("y2", ctx.card._chartHeight)
-        .attr("stroke", "currentColor")
-        .attr("stroke-width", 1);
-    cols.attr("x1", (i: number) => x(i)).attr("x2", (i: number) => x(i))
-        .attr("y2", ctx.card._chartHeight);
+    // Phase 5.1/5.2: no value axes and no grid, only the faint day separators above.
+    // Earlier draws of the same layer may have left them behind.
+    chart.selectAll(":scope > g.temperature-axis, :scope > g.grid, :scope > g.xgrid").remove();
 }
 
  /**

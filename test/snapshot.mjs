@@ -215,7 +215,12 @@ async function main() {
 
   if (SHOT) {
     if (DARK) {
-      await page.evaluate(() => document.querySelector("meteogram-card").setAttribute("dark", ""));
+      await page.evaluate(() => {
+        const c = document.querySelector("meteogram-card");
+        c.setAttribute("dark", "");
+        c.style.background = "#1c1c1c"; // a real dark theme paints the card; this page does not
+        c.shadowRoot?.querySelectorAll("ha-card, #chart").forEach((n) => { n.style.background = "#1c1c1c"; });
+      });
       await page.waitForTimeout(1500);
     }
     await page.locator("meteogram-card").screenshot({ path: SHOT });

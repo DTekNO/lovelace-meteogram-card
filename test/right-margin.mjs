@@ -84,30 +84,13 @@ for (const [mode, press] of [["core", true], ["core", false], ["focussed", true]
   cases[`${mode}:${press}`] = await build(mode, press);
 }
 
-// ── what is drawn is unchanged: the axis belongs in every mode ────────────────
-for (const m of ["core", "focussed", "full"])
-  check(cases[`${m}:true`].hasAxis, `${m} still draws the pressure axis`);
-for (const m of ["core", "focussed", "full"])
-  check(!cases[`${m}:false`].hasAxis, `${m} draws none when pressure is off`);
+// ── Phase 5.2: the pressure axis and caption are gone in every mode ────────────
+for (const [k, c] of Object.entries(cases))
+  check(!c.hasAxis && c.caption === null, `${k} draws no pressure axis or caption`);
 
-// ── the margin is decided by content, not by mode ─────────────────────────────
-for (const m of ["core", "focussed", "full"])
-  check(cases[`${m}:false`].marginRight === 24,
-    `${m} reserves only the icon overhang with no axis`,
-    `${cases[`${m}:false`].marginRight}px`);
-check(cases["core:true"].marginRight === 40 && cases["focussed:true"].marginRight === 40,
-  "the compact modes reserve the axis width, having no caption to fit");
-check(cases["full:true"].marginRight === 70,
-  "full reserves the caption's width as well", `${cases["full:true"].marginRight}px`);
-
-// ── and the plot actually gains the difference ────────────────────────────────
-for (const m of ["core", "focussed"]) {
-  const gain = cases[`${m}:false`].chartWidth - cases[`${m}:true`].chartWidth;
-  check(gain === 16, `${m} gives the space back when the axis goes`, `+${gain}px of plot`);
-}
-check(cases["full:false"].chartWidth - cases["full:true"].chartWidth === 46,
-  "full gives back the caption's share too",
-  `+${cases["full:false"].chartWidth - cases["full:true"].chartWidth}px of plot`);
+// ── so the margin is the icon overhang, curve or not ──────────────────────────
+for (const [k, c] of Object.entries(cases))
+  check(c.marginRight === 24, `${k} reserves only the icon overhang`, `${c.marginRight}px`);
 
 // ── the overhang still happens, and still fits ────────────────────────────────
 for (const k of Object.keys(cases)) {

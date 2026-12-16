@@ -42,7 +42,7 @@ const LABELS: Record<string, () => string> = {
     layers: () => t("display_options", "Display options"),
     advanced: () => t("advanced", "Advanced"),
     show_cloud_cover: () => t("attributes.cloud_coverage", "Show cloud cover"),
-    show_pressure: () => t("attributes.air_pressure", "Show air pressure"),
+    show_pressure: () => t("attributes.air_pressure_curve", "Show air pressure curve (the trend strip is always on)"),
     show_precipitation: () => t("attributes.precipitation", "Show precipitation"),
     show_weather_icons: () => t("attributes.weather_icons", "Show weather icons"),
     dense_weather_icons: () => t("attributes.dense_icons", "Dense weather icons (hourly)"),
@@ -95,7 +95,7 @@ const HELPERS: Record<string, () => string> = {
  */
 export const CARD_DEFAULTS: MeteogramCardConfig = {
     show_cloud_cover: true,
-    show_pressure: true,
+    show_pressure: false,
     show_precipitation: true,
     show_weather_icons: true,
     dense_weather_icons: true,

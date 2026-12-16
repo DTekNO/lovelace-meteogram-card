@@ -56,6 +56,9 @@ const SUN_MARK_BAND = 18;
  * the plot whatever `marginTop` actually consumed, and left about 20px (core) and 10px
  * (focussed) of dead space under the labels.
  */
+/** Clear air between the plot and the pressure strip. */
+const PRESSURE_GAP = 3;
+
 const HOUR_LABEL_BAND = WIND_TO_HOUR_LABEL + 5;
 
 export interface LayoutInput {
@@ -67,6 +70,8 @@ export interface LayoutInput {
   windBand: number;
   /** Height of the day/night strip, or 0 when it is off. */
   sunBand?: number;
+  /** Height of the pressure trend strip (below the plot), or 0 when it is off. */
+  pressureBand?: number;
 }
 
 export interface Layout {
@@ -79,6 +84,8 @@ export interface Layout {
   dateLabelY: number | null;
   /** Absolute top edge of the day/night strip, or null when it is off. */
   sunStripY: number | null;
+  /** Absolute top edge of the pressure trend strip, or null when it is off. */
+  pressureY: number | null;
   /** Absolute top edge of the wind band. */
   windTop: number;
   /** Absolute baseline of the hour labels. */
@@ -95,6 +102,7 @@ export function chartLayout(input: LayoutInput): Layout {
     height, hasLegends, hasDateLabels, windBand,
   } = input;
   const sunBand = input.sunBand ?? 0;
+  const pressureBand = input.pressureBand ?? 0;
 
   const legendBand = hasLegends ? LEGEND_BAND : 0;
   const dateBand = hasDateLabels ? DATE_BAND : 0;
@@ -122,9 +130,10 @@ export function chartLayout(input: LayoutInput): Layout {
   // something the browser refuses.
   const MIN_PLOT = 20;
   const plotHeight = Math.max(MIN_PLOT,
-    height - marginTop - windBand - HOUR_LABEL_BAND);
+    height - marginTop - pressureBand - windBand - HOUR_LABEL_BAND);
 
-  const windTop = marginTop + plotHeight;
+  const pressureY = pressureBand ? marginTop + plotHeight + PRESSURE_GAP : null;
+  const windTop = marginTop + plotHeight + pressureBand;
   const hourLabelY = windTop + windBand + WIND_TO_HOUR_LABEL;
 
   return {
@@ -133,6 +142,7 @@ export function chartLayout(input: LayoutInput): Layout {
     legendY,
     dateLabelY,
     sunStripY,
+    pressureY,
     windTop,
     hourLabelY,
     // Zero whenever the plot is above its floor.

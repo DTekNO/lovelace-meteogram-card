@@ -84,10 +84,14 @@ export function placeLabels(
     // Below a crest and above a trough, i.e. on the inside of the turn.
     const above = cy - 5 - height;
     const below = cy + 5;
-    const tries = p.kind === "high" ? [below, above] : [above, below];
+    const near = p.kind === "high" ? [below, above] : [above, below];
+    // Then one label-height further out on either side, before giving up.
+    const far = p.kind === "high" ? [below + height + 2, above - height - 2] : [above - height - 2, below + height + 2];
+    const tries = [...near, ...far];
     for (const y of tries) {
-      const box: Box = { x: cx - w / 2, y, w, h: height };
-      if (box.x < bounds.x || box.x + box.w > bounds.x + bounds.w) continue;
+      // Shifted sideways rather than dropped when it would poke out of the plot.
+      const bx = Math.min(Math.max(cx - w / 2, bounds.x), bounds.x + bounds.w - w);
+      const box: Box = { x: bx, y, w, h: height };
       if (box.y < bounds.y || box.y + box.h > bounds.y + bounds.h) continue;
       if (obstacles.some((o) => overlaps(box, o))) continue;
       if (placed.some((o) => overlaps(box, o.box))) continue;

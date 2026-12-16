@@ -411,11 +411,38 @@ export const meteogramCardStyles = css`
     .wind-band-grid {
         stroke-width: 1;
     }
-    .twentyfourh-line, .day-tic {
+    .twentyfourh-line {
         stroke-width: 3;
         stroke-dasharray: 6, 5;
         opacity: 0.7;
     }
+    /* Phase 5.1: the only grid left, one faint line per midnight. */
+    .day-tic {
+        stroke-width: 1;
+        stroke-dasharray: 2, 4;
+        opacity: 0.55;
+    }
+    /* Phase 5.2: values written on the curve. The halo keeps them legible over bars. */
+    .temp-label {
+        font: 600 var(--meteogram-label-font-size, 12px) sans-serif;
+        fill: var(--meteogram-axis-label-color, #222);
+        paint-order: stroke;
+        stroke: var(--meteogram-label-halo-color, #fff);
+        stroke-width: 3px;
+        stroke-linejoin: round;
+        pointer-events: none;
+    }
+    :host([dark]) .temp-label {
+        fill: var(--meteogram-axis-label-color, #fff);
+        stroke: var(--meteogram-label-halo-color, #1c1c1c);
+    }
+    .temp-label-now { font-weight: 800; }
+    /* Phase 5.4: pressure trend strip. Falling is warm, rising is cool; on dark the
+       colours are the brighter ones so a stronger band still reads as stronger. */
+    .pressure-run.fall { fill: var(--meteogram-pressure-fall-color, #d84315); }
+    .pressure-run.rise { fill: var(--meteogram-pressure-rise-color, #1565c0); }
+    :host([dark]) .pressure-run.fall { fill: var(--meteogram-pressure-fall-color, #ff8a65); }
+    :host([dark]) .pressure-run.rise { fill: var(--meteogram-pressure-rise-color, #64b5f6); }
     .twentyfourh-line-wind {
         stroke-width: 2.5;
         stroke-dasharray: 6, 5;

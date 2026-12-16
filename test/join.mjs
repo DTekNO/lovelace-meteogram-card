@@ -251,11 +251,11 @@ const axes = await page.evaluate(async () => {
 });
 // The number of days in view can differ by one between the two (the window start moves
 // with the clock), so the day counts are compared with each other, not with "before".
-const stable = (x) => x.tic === x.date && x.tic <= 5 && x.hour === x.xgrid;
+const stable = (x) => x.tic === x.date && x.tic <= 5 && x.xgrid === 0;
 const axesOk = stable(axes.before) && stable(axes.after)
   && axes.before.hour === axes.after.hour && axes.before.legend === axes.after.legend
-  && axes.legendKept && axes.before.legend >= 1 && axes.before.axis === 1
-  && axes.before.grid === 1 && axes.before.xg === 1 && axes.before.outline === 4;
+  && axes.legendKept && axes.before.legend >= 1 && axes.before.axis === 0
+  && axes.before.grid === 0 && axes.before.xg === 0 && axes.before.outline === 0;
 console.log("  axes/labels/legends:", JSON.stringify(axes.before), "->", JSON.stringify(axes.after),
   axesOk ? "(stable)" : "(CHANGED)", "legend kept", axes.legendKept);
 

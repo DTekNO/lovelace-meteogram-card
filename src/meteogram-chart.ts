@@ -7,6 +7,8 @@ import { drawRainBars } from "./bands/rain";
 import { drawWindBand } from "./bands/wind";
 import { drawWeatherIcons } from "./bands/icons";
 import { drawGridOutline, drawBottomHourLabels, drawChartGrid, drawDateLabels } from "./bands/axes";
+import { drawTemperatureLabels } from "./bands/temp-labels";
+import { drawPressureStrip } from "./bands/pressure-strip";
 import { drawSunStrip } from "./bands/sun-strip";
 
 // meteogram-chart.ts
@@ -53,6 +55,10 @@ export class MeteogramChart implements ChartCtx {
     drawRainBars(...a: BandArgs<typeof drawRainBars>) { return drawRainBars(this, ...a); }
 
     drawPressureLine(...a: BandArgs<typeof drawPressureLine>) { return drawPressureLine(this, ...a); }
+
+    drawTemperatureLabels(...a: BandArgs<typeof drawTemperatureLabels>) { return drawTemperatureLabels(this, ...a); }
+
+    drawPressureStrip(...a: BandArgs<typeof drawPressureStrip>) { return drawPressureStrip(this, ...a); }
 
     drawCloudBand(...a: BandArgs<typeof drawCloudBand>) { return drawCloudBand(this, ...a); }
 

@@ -100,17 +100,17 @@ const MIN_REFRESH_DELAY_MS = 60000;
 // it — 20px — hangs past the plot edge. That happens in every mode and is deliberate:
 // the icons are allowed to overhang. Hour labels reach nothing, being inset.
 const RIGHT_ICON_OVERHANG = 24;
-// The pressure axis starts at the plot edge and its four-digit labels reach 31.7px.
-// Kept at 40 rather than trimmed to the measurement: the width depends on the theme's
-// font, and 8px of slack is what absorbs a larger one.
-const RIGHT_PRESSURE_AXIS = 40;
-// Plus the rotated caption, which reaches 63px and is drawn in full mode only.
-const RIGHT_PRESSURE_CAPTION = 70;
-
+// Phase 5.2: the temperature axis is gone, but the information icon sits in this margin
+// level with the date row (it reaches 38 px), so the width stays.
+const LEFT_MARGIN = 40;
 // How far the chart may be scaled from the size it was actually drawn at before a real
 // redraw is required. Four percent covers what the dashboard editor's chrome costs a card
 // — measured at 1.5% of width and 1.6% of height in a panel — while staying well inside
 // the range where scaled type is indistinguishable from type set at the target size.
+/** Pressure trend strip: drawn height, and the band the layout reserves for it. */
+const PRESSURE_STRIP_HEIGHT = 5;
+const PRESSURE_STRIP_BAND = PRESSURE_STRIP_HEIGHT + 3;
+
 const MAX_SCALE_ONLY_DRIFT = 0.04;
 
 @customElement("meteogram-card")
@@ -135,7 +135,7 @@ export class MeteogramCard extends LitElement {
     this.latitude = undefined;
     this.longitude = undefined;
     this.showCloudCover = true;
-    this.showPressure = true;
+    this.showPressure = false;
     this.showWeatherIcons = true;
     this.showWind = true;
     this.showSun = true;
@@ -205,7 +205,7 @@ export class MeteogramCard extends LitElement {
 
   // Add new configuration properties with default values
   @property({ type: Boolean }) showCloudCover = true;
-  @property({ type: Boolean }) showPressure = true;
+  @property({ type: Boolean }) showPressure = false;
   @property({ type: Boolean }) showWeatherIcons = true;
   @property({ type: Boolean }) showWind = true;
   @property({ type: Boolean }) showSun = true;
@@ -253,6 +253,8 @@ export class MeteogramCard extends LitElement {
   private _margin = { top: 32, right: 48, bottom: 32, left: 48 };
   private _chartWidth = 0;
   private _chartHeight = 0;
+  /** Height reserved under the plot for the pressure trend strip (0 when off). */
+  _pressureBand = 0;
   private iconCache = new Map<string, string>();
   private iconBasePath =
     "https://raw.githubusercontent.com/metno/weathericons/refs/heads/main/weather/svg/";
@@ -893,7 +895,7 @@ export class MeteogramCard extends LitElement {
     this.showCloudCover =
       config.show_cloud_cover !== undefined ? config.show_cloud_cover : true;
     this.showPressure =
-      config.show_pressure !== undefined ? config.show_pressure : true;
+      config.show_pressure !== undefined ? config.show_pressure : false;
     this.showWeatherIcons =
       config.show_weather_icons !== undefined
         ? config.show_weather_icons
@@ -1437,7 +1439,7 @@ export class MeteogramCard extends LitElement {
     return {
       title: "Weather Forecast",
       show_cloud_cover: true,
-      show_pressure: true,
+      show_pressure: false,
       show_precipitation: true, // Use new option
       show_weather_icons: true,
       show_wind: true,
@@ -3805,34 +3807,30 @@ export class MeteogramCard extends LitElement {
     // The caption condition mirrors drawPressureAxis exactly. Two copies of one rule is
     // how the margin and the drawing drifted apart in the first place, so if a third
     // reader appears it should become a shared predicate rather than a third copy.
-    const pressureCaption =
-      pressureAvailable && !this.focussed && this.displayMode !== "core";
-    const rightMargin = pressureCaption
-      ? RIGHT_PRESSURE_CAPTION
-      : pressureAvailable
-        ? RIGHT_PRESSURE_AXIS
-        : RIGHT_ICON_OVERHANG;
+    // Phase 5.2: the pressure axis and its caption are gone, so only the icon overhang
+    // is left to the right of the plot, curve or not.
+    const rightMargin = RIGHT_ICON_OVERHANG;
 
     if (this.displayMode === "core") {
       this._margin = {
         top: 50,
         right: rightMargin,
         bottom: hourLabelBand + 10,
-        left: 40,
+        left: LEFT_MARGIN,
       };
     } else if (this.focussed) {
       this._margin = {
         top: 10,
         right: rightMargin,
         bottom: hourLabelBand + 10,
-        left: 40,
+        left: LEFT_MARGIN,
       };
     } else {
       this._margin = {
         top: 70,
         right: rightMargin,
         bottom: hourLabelBand + 10,
-        left: 70,
+        left: LEFT_MARGIN,
       };
     }
     // One place decides the vertical stack, in absolute coordinates. See src/layout.ts
@@ -3845,6 +3843,8 @@ export class MeteogramCard extends LitElement {
       this.showSun &&
       typeof this.latitude === "number" &&
       typeof this.longitude === "number";
+    // The trend strip needs two days of readings to say anything.
+    const stripEnabled = this._dataAvailability.pressure && N > 1;
     const layout = chartLayout({
       height,
       hasLegends,
@@ -3853,7 +3853,9 @@ export class MeteogramCard extends LitElement {
       // The entire integration. Adding a band used to mean compensating the date
       // labels, then the legends, then the plot height in three separate places.
       sunBand: sunStripEnabled ? SUN_STRIP_BAND : 0,
+      pressureBand: stripEnabled ? PRESSURE_STRIP_BAND : 0,
     });
+    this._pressureBand = stripEnabled ? PRESSURE_STRIP_BAND : 0;
     this._margin.top = layout.marginTop;
     const margin = this._margin;
     this._layout = layout;
@@ -4165,6 +4167,20 @@ export class MeteogramCard extends LitElement {
       );
     }
 
+    // Pressure trend strip, below the plot. Always hPa, whatever unit the series is in.
+    if (stripEnabled && layout.pressureY !== null) {
+      const pUnit = data.units?.pressure;
+      const hPaSeries = !this.entityId || this.entityId === "none" || !pUnit
+        ? pressure
+        : pressure.map((p) => (p === null ? null : convertPressure(p, pUnit, "hPa")));
+      this._chartRenderer.drawPressureStrip(
+        this._layer(svg, "pressure-strip", false),
+        time, hPaSeries, x, margin, layout.pressureY, PRESSURE_STRIP_HEIGHT
+      );
+    } else {
+      svg.selectAll(":scope > g.layer-pressure-strip").remove();
+    }
+
     // Draw temperature line with legend
     const tempLegendIndex =
       this.displayMode === "core"
@@ -4203,6 +4219,11 @@ export class MeteogramCard extends LitElement {
         N
       );
     }
+
+    this._chartRenderer.drawTemperatureLabels(
+      this._layer(chart, "temp-labels", false),
+      time, temperatureConverted, x, yTemp, N, this.showWeatherIcons
+    );
 
     this._drawReadout(svg, {
       time, x, margin, layout, sunStripEnabled,
