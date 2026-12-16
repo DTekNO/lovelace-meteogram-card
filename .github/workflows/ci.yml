@@ -17,6 +17,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run coverage
       - run: npm run build
       - run: node tools/size-check.mjs
       - run: npx playwright install --with-deps chromium

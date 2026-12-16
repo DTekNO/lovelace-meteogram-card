@@ -1,4 +1,6 @@
 # Build and distribution
+/test-results
+/coverage
 /dist
 /build
 

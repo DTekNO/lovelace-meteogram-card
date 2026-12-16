@@ -7,7 +7,7 @@
  *
  *   node test/run-browser.mjs [name-fragment]
  */
-import { readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,15 +26,20 @@ const files = readdirSync(dir).filter((f) => f.endsWith(".mjs") && !(f in SKIP))
   .filter((f) => !only || f.includes(only)).sort();
 
 const failed = [];
+const report = [];
 for (const f of files) {
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [join(dir, f)], { encoding: "utf8", timeout: 180_000 });
   const ok = r.status === 0;
+  report.push({ file: f, ok, seconds: +((Date.now() - t0) / 1000).toFixed(1), output: ok ? undefined : (r.stdout + r.stderr).split("\n").slice(-25) });
   console.log(`${ok ? "PASS" : "FAIL"}  ${f}  (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   if (!ok) {
     failed.push(f);
     console.log((r.stdout + r.stderr).split("\n").slice(-25).join("\n"));
   }
 }
+// One report for the whole run (Phase 10.1); CI can upload test-results/ as an artifact.
+mkdirSync(join(dir, "..", "test-results"), { recursive: true });
+writeFileSync(join(dir, "..", "test-results", "browser-report.json"), JSON.stringify(report, null, 2));
 console.log(`\n${files.length - failed.length}/${files.length} browser tests passed`);
 process.exit(failed.length ? 1 : 0);

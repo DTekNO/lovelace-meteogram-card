@@ -19,7 +19,9 @@
     "test": "vitest run",
     "size": "node tools/size-check.mjs",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "test:visual": "node test/visual.mjs",
+    "test:visual:update": "node test/visual.mjs --update"
   },
   "repository": {
     "type": "git",
