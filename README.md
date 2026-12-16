@@ -56,7 +56,7 @@ For example, some integrations may lack cloud cover, `precipitation_max`, or eve
 - All values must be strings.
 - You can override any CSS variable used by the card.
 - For dark mode, use the `modes: dark:` section in your theme YAML (see below).
-- For a full list of variables, see [doc/STYLES.md](doc/STYLES.md).
+- For the list of variables and their defaults, see [doc/THEMING.md](doc/THEMING.md) (older notes: [doc/STYLES.md](doc/STYLES.md)).
 **Caching:**  
 Forecasts are cached in localStorage under `meteogram-card-entity-weather-cache`, keyed by entity ID.  
 Multiple entities can be cached and retrieved independently.

@@ -1,4 +1,9 @@
 import * as d3 from "../d3-lite";
+
+/** A temperature gradient stop colour as a theme token, with the built-in colour as
+ *  fallback: --meteogram-temp-<name> (see doc/THEMING.md). */
+const cssTok = (name: string, fallback: string): string =>
+    `var(--meteogram-temp-${name}, ${fallback})`;
 import { persistentPath, type ChartCtx } from "./shared";
 
 export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (number|null)[], x: any, yTemp: any) {
@@ -50,7 +55,7 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
         gradientStops.push({temp: maxTemp, offset: 0, color: maxTemp >= 20 ? "#cc0000" : "#ff3300"});
         gradient.append("stop")
             .attr("offset", "0%")
-            .attr("stop-color", maxTemp >= 20 ? "#cc0000" : "#ff3300");
+            .style("stop-color", maxTemp >= 20 ? cssTok("hot", "#cc0000") : cssTok("warm", "#ff3300"));
         
         // Add 20°C transition if in range
         if (maxTemp > 20 && minTemp < 20) {
@@ -59,13 +64,13 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
             gradientStops.push({temp: 20, offset: offset20, color: "#cc0000"});
             gradient.append("stop")
                 .attr("offset", `${offset20.toFixed(1)}%`)
-                .attr("stop-color", "#cc0000");
+                .style("stop-color", cssTok("hot", "#cc0000"));
         }
         
         gradientStops.push({temp: minTemp, offset: 100, color: "#ff9933"});
         gradient.append("stop")
             .attr("offset", "100%")
-            .attr("stop-color", "#ff9933");
+            .style("stop-color", cssTok("mild", "#ff9933"));
     }
     // If freezing point is above the visible range (all temps below freezing)
     else if (maxTemp < freezingPoint) {
@@ -73,7 +78,7 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
         gradientStops.push({temp: maxTemp, offset: 0, color: "#66b3ff"});
         gradient.append("stop")
             .attr("offset", "0%")
-            .attr("stop-color", "#66b3ff");
+            .style("stop-color", cssTok("cool", "#66b3ff"));
         
         // Add -5°C transition if in range
         if (maxTemp > -5 && minTemp < -5) {
@@ -82,13 +87,13 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
             gradientStops.push({temp: -5, offset: offsetMinus5, color: "#0066cc"});
             gradient.append("stop")
                 .attr("offset", `${offsetMinus5.toFixed(1)}%`)
-                .attr("stop-color", "#0066cc");
+                .style("stop-color", cssTok("cold", "#0066cc"));
         }
         
         gradientStops.push({temp: minTemp, offset: 100, color: minTemp <= -5 ? "#003d7a" : "#0066cc"});
         gradient.append("stop")
             .attr("offset", "100%")
-            .attr("stop-color", minTemp <= -5 ? "#003d7a" : "#0066cc");
+            .style("stop-color", minTemp <= -5 ? cssTok("freezing", "#003d7a") : cssTok("cold", "#0066cc"));
     }
     // Freezing point is within the visible range - transition AT 0°C
     else {
@@ -96,11 +101,11 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
         const freezingOffset = calcOffset(freezingYPos);
         
         // Warmest temperature - check if >= 20°C for deep red
-        const warmestColor = maxTemp >= 20 ? "#cc0000" : "#ff3300";
+        const warmestColor = maxTemp >= 20 ? cssTok("hot", "#cc0000") : cssTok("warm", "#ff3300");
         gradientStops.push({temp: maxTemp, offset: 0, color: warmestColor});
         gradient.append("stop")
             .attr("offset", "0%")
-            .attr("stop-color", warmestColor);
+            .style("stop-color", warmestColor);
 
         // Add 20°C deep red transition if in range
         if (maxTemp > 20 && 20 > freezingPoint) {
@@ -109,7 +114,7 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
             gradientStops.push({temp: 20, offset: offset20, color: "#cc0000"});
             gradient.append("stop")
                 .attr("offset", `${offset20.toFixed(1)}%`)
-                .attr("stop-color", "#cc0000");
+                .style("stop-color", cssTok("hot", "#cc0000"));
         }
 
         // Add 10°C orange-red transition if in range
@@ -119,20 +124,20 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
             gradientStops.push({temp: 10, offset: offset10, color: "#ff6600"});
             gradient.append("stop")
                 .attr("offset", `${offset10.toFixed(1)}%`)
-                .attr("stop-color", "#ff6600");
+                .style("stop-color", cssTok("warm-mid", "#ff6600"));
         }
 
         // At freezing point from above: light orange (warm side of transition)
         gradientStops.push({temp: freezingPoint, offset: freezingOffset, color: "#ff9933"});
         gradient.append("stop")
             .attr("offset", `${freezingOffset.toFixed(1)}%`)
-            .attr("stop-color", "#ff9933");
+            .style("stop-color", cssTok("mild", "#ff9933"));
         
         // At freezing point from below: light blue (cold side of transition)
         gradientStops.push({temp: freezingPoint, offset: freezingOffset, color: "#66b3ff"});
         gradient.append("stop")
             .attr("offset", `${freezingOffset.toFixed(1)}%`)
-            .attr("stop-color", "#66b3ff");
+            .style("stop-color", cssTok("cool", "#66b3ff"));
 
         // Add -5°C deep blue transition if in range
         if (minTemp < -5 && maxTemp > -5 && -5 < freezingPoint) {
@@ -141,15 +146,15 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
             gradientStops.push({temp: -5, offset: offsetMinus5, color: "#0066cc"});
             gradient.append("stop")
                 .attr("offset", `${offsetMinus5.toFixed(1)}%`)
-                .attr("stop-color", "#0066cc");
+                .style("stop-color", cssTok("cold", "#0066cc"));
         }
 
         // Coldest temperature - check if <= -5°C for very deep blue
-        const coldestColor = minTemp <= -5 ? "#003d7a" : "#0066cc";
+        const coldestColor = minTemp <= -5 ? cssTok("freezing", "#003d7a") : cssTok("cold", "#0066cc");
         gradientStops.push({temp: minTemp, offset: 100, color: coldestColor});
         gradient.append("stop")
             .attr("offset", "100%")
-            .attr("stop-color", coldestColor);
+            .style("stop-color", coldestColor);
     }
 
     ctx.card._debugLog(
