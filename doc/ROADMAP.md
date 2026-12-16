@@ -278,7 +278,7 @@ Replace the meteorological barbs with a row of direction chevrons above a numeri
 on its own band. Barbs are precise and compact but need training to read; a chevron and a
 number are instantly legible.
 
-- **Gusts must show too.** Options: a second, lighter number; a range (`9–14`); or a
+- **Gusts must show too. Decided (owner): a second, lighter number**, as on the Met Office web interface. The other options considered were: a second, lighter number; a range (`9–14`); or a
   lighter chevron behind the main one. A range reads well and takes the least room, but
   hides which is which — worth mocking up all three.
 - **Width is the constraint, and it points back at resolution.** A legible speed label
@@ -306,7 +306,7 @@ needs it and no point can carry it.
 2. Temperature: label current plus daily max/min, or something else?
 3. Is a background tint wanted as a coarse scale, or is that clutter by another name?
 4. Pressure: header glyph, conditional annotation, or gone entirely?
-5. Gusts: second number, range, or second chevron?
+5. Gusts: **decided — second number** (Met Office style).
 6. Does the hour axis survive?
 7. Confirm that the clean look ships *with* multi-resolution rather than before it.
 
