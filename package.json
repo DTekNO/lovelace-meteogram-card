@@ -12,9 +12,10 @@
     "start": "npm run build && serve",
     "lint:fix": "eslint src --fix",
     "snapshot": "node test/snapshot.mjs",
-    "test:browser": "node test/sun-tap.mjs && node test/redraw.mjs && node test/join.mjs && node test/panel-growth.mjs && node test/panel-ratchet.mjs && node test/remount.mjs && node test/reconnect.mjs && node test/handoff.mjs",
+    "test:browser": "node test/run-browser.mjs",
     "snapshot:capture": "node test/snapshot.mjs --capture",
     "test": "vitest run",
+    "size": "node tools/size-check.mjs",
     "test:watch": "vitest"
   },
   "repository": {
@@ -47,7 +48,7 @@
     "cross-env": "^7.0.3",
     "eslint": "^10.8.1",
     "globals": "^17.11.0",
-    "playwright": "^1.62.1",
+    "playwright": "^1.65.2",
     "rollup": "^4.9.5",
     "tslib": "^2.6.2",
     "typescript": "^5.3.3",

@@ -30,11 +30,11 @@ for the requested location (including new locations), or when the cache has expi
 information provided by the previous API response.
 
 
-### Cache Documentation for`meteogram-card-weather-cache` 
+### Cache Documentation for`metno-weather-cache` 
 
 
 **Cache Location:**  
-  Stored in `localStorage` under the key `meteogram-card-weather-cache`.
+  Stored in `localStorage` under the key `metno-weather-cache`.
 
 
 **Cache Structure Summary:**
@@ -59,7 +59,7 @@ The value is a JSON string containing:
 2. Go to the `Application` tab
 3. In the left sidebar, expand `Storage` and select `Local Storage`
 4. Click your site's URL to view stored keys
-5. Find the cache key (e\.g\. `meteogram-card-weather-cache`) and click it
+5. Find the cache key (e\.g\. `metno-weather-cache`) and click it
 6. Inspect the value for cached data and timestamps
 
 **On startup:**  

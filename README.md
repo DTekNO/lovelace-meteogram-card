@@ -323,7 +323,7 @@ For more details and examples, see [doc/STYLES.md][styledoc-url].
 This card fetches weather data from the Met.no API or from a Home Assistant weather entity.  
 If no coordinates or entity are specified, it will use your Home Assistant's configured location.
 
-The card uses the "complete" API endpoint to retrieve precipitation probability data, which allows visualization of precipitation uncertainty.
+The card uses the "complete" API endpoint to retrieve the minimum and maximum precipitation amounts where met.no provides them (for the first hours of the forecast). It does not provide a probability of precipitation.
 
 ### Forecast fields the card uses
 

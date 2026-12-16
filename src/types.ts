@@ -3,26 +3,25 @@ export interface MeteogramCardConfig {
     title?: string;
     latitude?: number;
     longitude?: number;
-    altitude?: number; // Add altitude option
+    altitude?: number;
     show_cloud_cover?: boolean;
     show_pressure?: boolean;
-    show_rain?: boolean;
-    show_precipitation?: boolean; // NEW: Show precipitation (rain & snow)
+    show_precipitation?: boolean;
     show_weather_icons?: boolean;
     show_wind?: boolean;
     show_sun?: boolean; // Day/night strip with sunrise and sunset, computed from lat/lon
-    dense_weather_icons?: boolean; // Add this line
+    dense_weather_icons?: boolean;
     meteogram_hours?: string | number; // "8h", "12h", "24h", "48h", "54h", "max" | numeric (e.g., 120)
-    styles?: MeteogramStyleConfig; // <-- Updated for mode support
-    diagnostics?: boolean; // Add this line
-    debug?: boolean; // Add this line for debug logging (undocumented)
-    entity_id?: string; // Add this line for weather entity selection
-    focussed?: boolean; // Add this line for Focussed mode
-    display_mode?: "full" | "core" | "focussed"; // Add this line for display mode
-    aspect_ratio?: string; // Add this line for aspect ratio support
+    styles?: MeteogramStyleConfig;
+    diagnostics?: boolean;
+    debug?: boolean;
+    entity_id?: string;
+    focussed?: boolean;
+    display_mode?: "full" | "core" | "focussed" | "minimal";
+    aspect_ratio?: string;
     layout_mode?: "sections" | "panel" | "grid";
     /** Animate changes between redraws instead of snapping. Default true. */
-    animate?: boolean; // Add this line for layout mode support
+    animate?: boolean;
 }
 
 export interface MeteogramData {

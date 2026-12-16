@@ -1,0 +1,24 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      # Lint is not gated yet: it reports 29 existing errors (see docs/BASELINE.md).
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm test
+      - run: npm run build
+      - run: node tools/size-check.mjs
+      - run: npx playwright install --with-deps chromium
+      # Offline: every browser test serves the forecast from a fixture or aborts met.no.
+      - run: npm run test:browser

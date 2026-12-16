@@ -74,8 +74,8 @@ check(quota.attempts >= 2, "one attempt is made to free room before giving up",
   `${quota.attempts} setItem attempts`);
 
 // ── a 304 must keep the forecast, not raise ──────────────────────────────────
-// If-Modified-Since is sent on every refresh once a forecast is held, so this is now
-// the common path rather than an edge case. The branch handling it used to throw
+// A 304 can still arrive (e.g. from an intermediary), so it must keep the forecast.
+// The branch handling it used to throw
 // unconditionally — it was unreachable while nothing sent the header, and would have
 // turned every unchanged forecast into an error card the moment one did.
 const notModified = await page.evaluate(async () => {
@@ -110,9 +110,11 @@ const notModified = await page.evaluate(async () => {
   return out;
 });
 
-check(notModified.sentHeader !== null,
-  "If-Modified-Since is sent once a forecast is held",
-  `header ${notModified.sentHeader ? "sent" : "MISSING"}`);
+// Since 2026.11.2 the header is deliberately NOT sent: it forces a CORS preflight that
+// met.no refuses. Revalidation still works through Expires; this guards against its return.
+check(notModified.sentHeader === null,
+  "If-Modified-Since is not sent (it preflights, and met.no refuses)",
+  `header ${notModified.sentHeader ? "SENT" : "absent"}`);
 check(notModified.error === null,
   "a 304 is not an error", notModified.error ?? "no error");
 check(notModified.servedSame,

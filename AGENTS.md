@@ -480,7 +480,7 @@ if (!cache?.data?.time?.length || !cache.data.temperature?.length) {
 
 **Naming.** Private members are prefixed with `_`; public ones are not.
 
-**D3.** `const d3 = window.d3` — loaded globally. Remember SVG's Y axis runs downward, so
+**D3.** Bundled (`import * as d3 from "d3"`), not a global; there is no loader. Remember SVG's Y axis runs downward, so
 a higher temperature is a *lower* Y: `yTemp.range()` is `[chartHeight, 0]`.
 
 **Log prefixes**, so a filtered console still reads: 🎨 rendering, ✅ success,

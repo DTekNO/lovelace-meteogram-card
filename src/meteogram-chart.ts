@@ -169,14 +169,6 @@ export class MeteogramChart {
     }
 
     /**
-     * Ensures D3.js is loaded globally (window.d3). Returns a promise that resolves when D3 is available.
-     */
-    async ensureD3Loaded(): Promise<void> {
-        // D3 is bundled — no dynamic loading needed.
-        return;
-    }
-
-    /**
      * Day/night strip along the top of the chart.
      *
      * Drawn as a continuous band rather than a marker per event. A meteogram can span
