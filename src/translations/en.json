@@ -59,6 +59,8 @@
   "ui.card.meteogram.sun.sunrise": "Sunrise {time}",
   "ui.card.meteogram.sun.sunset": "Sunset {time}",
   "ui.editor.meteogram.attributes.sun": "Show Sunrise/Sunset Strip",
+  "ui.editor.meteogram.attributes.tooltip": "Show details on hover or tap",
+  "ui.card.meteogram.readout.hint": "Forecast details. Use the left and right arrow keys to move between hours, Home and End to jump, Escape to close.",
   "ui.editor.meteogram.aspect_ratio": "Aspect ratio",
   "ui.editor.meteogram.aspect_ratio_helper": "Pick a ratio or type your own, such as 1.6 or 5:3.",
   "ui.editor.meteogram.layout_mode": "Layout mode",

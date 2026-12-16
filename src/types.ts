@@ -9,6 +9,7 @@ export interface MeteogramCardConfig {
     show_precipitation?: boolean;
     show_weather_icons?: boolean;
     show_wind?: boolean;
+    tooltip?: boolean; // Point readout on hover, tap and keyboard (default on)
     show_sun?: boolean; // Day/night strip with sunrise and sunset, computed from lat/lon
     dense_weather_icons?: boolean;
     meteogram_hours?: string | number; // "8h", "12h", "24h", "48h", "54h", "max" | numeric (e.g., 120)

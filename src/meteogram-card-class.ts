@@ -8,6 +8,7 @@ import * as d3 from 'd3';
 import { customElement, property, state } from "lit/decorators.js";
 import {
   MeteogramCardConfig,
+  MeteogramData,
 } from "./types";
 import { version } from "../package.json";
 import { BUILD_VERSION } from "./build-version.generated";
@@ -33,6 +34,8 @@ import {
 import { meteogramCardStyles } from "./meteogram-card-styles";
 import { MeteogramChart, ANIMATION_MS } from "./meteogram-chart";
 import { isDaylightAt } from "./solar";
+import { describeSlot, readoutLines, type SlotRef } from "./readout";
+import { drawReadoutLayer, type ReadoutState } from "./readout-layer";
 import { chartLayout } from "./layout";
 import { WEATHER_ICONS } from "./weather-icons.generated";
 
@@ -135,6 +138,7 @@ export class MeteogramCard extends LitElement {
     this.showWeatherIcons = true;
     this.showWind = true;
     this.showSun = true;
+    this.showTooltip = true;
     this.denseWeatherIcons = true;
     this.meteogramHours = "48h";
   }
@@ -204,6 +208,10 @@ export class MeteogramCard extends LitElement {
   @property({ type: Boolean }) showWeatherIcons = true;
   @property({ type: Boolean }) showWind = true;
   @property({ type: Boolean }) showSun = true;
+  /** Point readout on hover, tap and keyboard. Config key: `tooltip`; on unless false. */
+  @property({ type: Boolean }) showTooltip = true;
+  /** The pinned hour, kept across redraws (see readout-layer.ts). */
+  private _readout: ReadoutState = { pinnedMs: null };
   @property({ type: Boolean }) showPrecipitation = true;
   /** Animate changes rather than redrawing them cold. Config key: `animate`. */
   @property({ type: Boolean }) animateChanges = true;
@@ -889,6 +897,7 @@ export class MeteogramCard extends LitElement {
         : true;
     this.showWind = config.show_wind !== undefined ? config.show_wind : true;
     this.showSun = config.show_sun !== undefined ? config.show_sun : true;
+    this.showTooltip = config.tooltip !== false;
     // Assigned here for the first time. The getter this replaces read
     // `this.show_precipitation`, a property setConfig never set, so it was always
     // undefined and precipitation was on for everyone regardless of the toggle.
@@ -2182,7 +2191,7 @@ export class MeteogramCard extends LitElement {
       this.latitude, this.longitude, this.altitude, this.entityId,
       this.displayMode, this.focussed, this.aspectRatio, this.layoutMode,
       this.showCloudCover, this.showPressure, this.showPrecipitation,
-      this.showWeatherIcons, this.showWind, this.showSun,
+      this.showWeatherIcons, this.showWind, this.showSun, this.showTooltip,
       this.denseWeatherIcons, this.meteogramHours, this.animateChanges,
       // Not hass itself — that changes constantly — but the two parts of it the chart
       // renders from. Both change rarely, and without them a user switching Home
@@ -4189,6 +4198,96 @@ export class MeteogramCard extends LitElement {
         N
       );
     }
+
+    this._drawReadout(svg, {
+      time, x, margin, layout, sunStripEnabled,
+      data: {
+        ...data,
+        temperature: temperatureConverted,
+        pressure: pressureConverted,
+        windSpeed: windSpeedConverted,
+        windGust: windGustConverted,
+        rain: rainConverted,
+        rainMin: rainMinConverted,
+        rainMax: rainMaxConverted,
+      },
+      units: {
+        temperature: tempUnit,
+        pressure: pressureUnit,
+        windSpeed: windSpeedUnit,
+        precipitation: precipUnit,
+      },
+      curves: [
+        temperatureConverted.map((v) => (v === null ? null : yTemp(v))),
+        ...(yPressure && pressureAvailable
+          ? [pressureConverted.map((v) => (v === null ? null : yPressure(v)))]
+          : []),
+      ],
+    });
+  }
+
+  /**
+   * The point readout, last so it is on top. The layer exists on every draw so that
+   * switching `tooltip` off clears it; it is only filled when the option is on.
+   */
+  private _drawReadout(
+    svg: any,
+    a: {
+      time: Date[]; x: (i: number) => number; margin: { left: number; top: number };
+      layout: { plotHeight: number }; sunStripEnabled: boolean;
+      data: MeteogramData; units: Parameters<typeof describeSlot>[2]["units"];
+      curves: (number | null)[][];
+    }
+  ): void {
+    const root = this.shadowRoot;
+    const focused = root?.activeElement;
+    const refocus = !!focused && focused.classList.contains("readout-hit");
+    const layer = this._layer(svg, "readout");
+    layer.raise();
+    const live = root?.getElementById("readout-live");
+    if (!this.showTooltip) {
+      this._readout.pinnedMs = null;
+      if (live) live.textContent = "";
+      return;
+    }
+    const locale = this.getHaLocale();
+    const clockFmt = new Intl.DateTimeFormat(locale, this.getTimeFormatOptions());
+    const dayFmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    const today = new Date().toDateString();
+    const t = (key: string, english: string) => trnslt(this.hass, key, english);
+    const hasSun = typeof this.latitude === "number" && typeof this.longitude === "number";
+    const top = a.margin.top + (a.sunStripEnabled ? 6 : 0);  // below the sun strip's tap area
+    drawReadoutLayer({
+      layer,
+      state: this._readout,
+      times: a.time,
+      xs: a.time.map((_, i) => a.margin.left + a.x(i)),
+      plot: {
+        left: a.margin.left,
+        right: a.margin.left + this._chartWidth,
+        top,
+        bottom: a.margin.top + a.layout.plotHeight,
+      },
+      curves: a.curves,
+      label: t(
+        "ui.card.meteogram.readout.hint",
+        "Forecast details. Use the left and right arrow keys to move between hours, Home and End to jump, Escape to close."
+      ),
+      refocus,
+      announce: (text) => { if (live) live.textContent = text; },
+      describe: (slot: SlotRef) =>
+        readoutLines(
+          describeSlot(a.data, slot, {
+            units: a.units,
+            t,
+            clock: (d) => clockFmt.format(d),
+            day: slot.t.toDateString() === today ? undefined : (d) => dayFmt.format(d),
+            daylight: hasSun
+              ? isDaylightAt(slot.t, this.latitude as number, this.longitude as number)
+              : undefined,
+          })
+        ),
+    });
   }
 
   // Add explicit render method to ensure chart container is created properly
@@ -4301,6 +4400,7 @@ export class MeteogramCard extends LitElement {
                 ></div>`
               : html`<div class="chart-wrap" style="${chartContainerStyle}">
                   <div id="chart"></div>
+                  <div id="readout-live" class="sr-only" aria-live="polite"></div>
                 </div>`}
           </div>
         </ha-card>
@@ -4517,6 +4617,7 @@ export class MeteogramCard extends LitElement {
             : html`
                 <div class="chart-wrap" style="${chartContainerStyle}">
                   <div id="chart"></div>
+                  <div id="readout-live" class="sr-only" aria-live="polite"></div>
                 </div>
                 <!-- diagnostics only. debug is console logging and used to pull the
                      panel up with it, so turning logging on to investigate something

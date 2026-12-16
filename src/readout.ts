@@ -175,3 +175,22 @@ export function describeSlot(data: MeteogramData, slot: SlotRef, o: ReadoutOptio
 export function readoutLines(rows: ReadoutRow[]): string[] {
   return rows.map((r) => (r.key === "time" ? r.value : `${r.label}: ${r.value}`));
 }
+
+/** Index of the slot at exactly `ms` (epoch ms), or -1 when that hour is not in the window. */
+export function indexOfTime(ms: number | null, times: Date[]): number {
+  if (ms === null) return -1;
+  return times.findIndex((d) => +d === ms);
+}
+
+/** Keyboard step: ←/→ by one slot, Home/End to the ends; null for any other key. */
+export function stepIndex(key: string, current: number, count: number): number | null {
+  if (count <= 0) return null;
+  const last = count - 1;
+  switch (key) {
+    case "ArrowLeft": return Math.max(0, current - 1);
+    case "ArrowRight": return Math.min(last, current + 1);
+    case "Home": return 0;
+    case "End": return last;
+    default: return null;
+  }
+}

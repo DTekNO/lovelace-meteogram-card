@@ -299,12 +299,41 @@ export const meteogramCardStyles = css`
         fill: transparent;
         cursor: pointer;
     }
-    .sun-strip-tip-box {
+    .sun-strip-tip-box, .readout-tip-box {
         fill: var(--card-background-color, #fff);
         stroke: var(--divider-color, rgba(0, 0, 0, 0.25));
         stroke-width: 1;
     }
-    .sun-strip-tip-text {
+    .readout-guide {
+        stroke: var(--secondary-text-color, #666);
+        stroke-width: 1;
+        stroke-dasharray: 3 3;
+        pointer-events: none;
+    }
+    .readout-dot {
+        fill: var(--card-background-color, #fff);
+        stroke: var(--primary-text-color, #222);
+        stroke-width: 2;
+        pointer-events: none;
+    }
+    .readout-hit {
+        fill: transparent;
+        cursor: crosshair;
+        outline: none;
+    }
+    .readout-hit:focus-visible {
+        stroke: var(--primary-color, #03a9f4);
+        stroke-width: 2;
+    }
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .sun-strip-tip-text, .readout-tip-text {
         font-size: var(--meteogram-label-font-size, 0.875rem);
         fill: var(--primary-text-color, #222);
     }

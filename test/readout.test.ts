@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { compassPoint, conditionText, describeSlot, readoutLines, slotAtX, slotTimeText } from "../src/readout";
+import { compassPoint, conditionText, describeSlot, indexOfTime, readoutLines, slotAtX, slotTimeText, stepIndex } from "../src/readout";
 import type { MeteogramData } from "../src/types";
 
 const t = (_k: string, en: string) => en;
@@ -123,5 +123,22 @@ describe("describeSlot", () => {
     const lines = readoutLines(describeSlot(data, { index: 0, t: data.time[0], spanHours: 1 }, opts));
     expect(lines[0]).toMatch(/^\d\d:\d\d$/);
     expect(lines[1]).toContain(": ");
+  });
+});
+
+describe("pinned slot and keyboard steps", () => {
+  it("finds a pinned hour by timestamp and drops it when it left the window", () => {
+    expect(indexOfTime(+times[5], times)).toBe(5);
+    expect(indexOfTime(+times[5], times.slice(6))).toBe(-1);
+    expect(indexOfTime(null, times)).toBe(-1);
+  });
+  it("moves by one, clamps at the ends, and ignores other keys", () => {
+    expect(stepIndex("ArrowRight", 3, 10)).toBe(4);
+    expect(stepIndex("ArrowLeft", 0, 10)).toBe(0);
+    expect(stepIndex("ArrowRight", 9, 10)).toBe(9);
+    expect(stepIndex("Home", 5, 10)).toBe(0);
+    expect(stepIndex("End", 5, 10)).toBe(9);
+    expect(stepIndex("a", 5, 10)).toBeNull();
+    expect(stepIndex("End", 0, 0)).toBeNull();
   });
 });

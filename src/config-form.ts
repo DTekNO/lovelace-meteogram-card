@@ -47,6 +47,7 @@ const LABELS: Record<string, () => string> = {
     dense_weather_icons: () => t("attributes.dense_icons", "Dense weather icons (hourly)"),
     show_wind: () => t("attributes.wind", "Show wind"),
     show_sun: () => t("attributes.sun", "Show sunrise/sunset"),
+    tooltip: () => t("attributes.tooltip", "Show details on hover or tap"),
     animate: () => t("attributes.animate", "Animate changes"),
 };
 
@@ -97,6 +98,7 @@ export const CARD_DEFAULTS: MeteogramCardConfig = {
     dense_weather_icons: true,
     show_wind: true,
     show_sun: true,
+    tooltip: true,
     display_mode: "full",
     meteogram_hours: "48h",
     aspect_ratio: "16:9",
@@ -194,6 +196,7 @@ export function meteogramConfigForm() {
                     { name: "dense_weather_icons", selector: { boolean: {} } },
                     { name: "show_wind", selector: { boolean: {} } },
                     { name: "show_sun", selector: { boolean: {} } },
+                    { name: "tooltip", selector: { boolean: {} } },
                     { name: "animate", selector: { boolean: {} } },
                 ],
             },
