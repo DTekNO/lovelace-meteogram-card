@@ -1098,7 +1098,7 @@ export class MeteogramCard extends LitElement {
     ].filter((l) => l !== null);
     const text = lines.join("\n");
 
-    let ok = false;
+    let ok: boolean;
     try {
       await navigator.clipboard.writeText(text);
       ok = true;
@@ -3534,7 +3534,7 @@ export class MeteogramCard extends LitElement {
     lastFetch: string;
     lastRender: string;
   } {
-    let debugInfo = "";
+    let debugInfo: string;
     let panelInfo = null;
     let expiresInfo: any = "not available";
     let lastFetchInfo = "not available";
@@ -4208,7 +4208,7 @@ export class MeteogramCard extends LitElement {
       }
     }
     // Use Home Assistant's dark mode detection if available
-    let isHassDark = false;
+    let isHassDark: boolean;
     if (
       this.hass &&
       this.hass.themes &&
@@ -4345,7 +4345,7 @@ export class MeteogramCard extends LitElement {
               <circle cx="12" cy="7" r="1.3" fill="#fff"/>
             </svg>`;
     // Attribution tooltip content
-    let attributionTooltip = "";
+    let attributionTooltip: string;
     if (this.entityId && this.entityId !== "none" && this.entityAttribution) {
       // Extract integration/platform from entityId (e.g., weather.openweathermap)
       let integrationId = "";
@@ -4708,7 +4708,7 @@ export class MeteogramCard extends LitElement {
 
   // Add dark mode detection
   private _updateDarkMode() {
-    let isDark = false;
+    let isDark: boolean;
     // Home Assistant sets dark mode in hass.themes.darkMode
     if (
       this.hass &&

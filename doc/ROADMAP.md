@@ -470,3 +470,469 @@ depending on it. The sun strip already carries most of the machinery.
   only inside the Nordic area, and most weather entities supply neither it nor pressure.
   Every feature built on an optional field needs its missing case designed, not bolted on.
 - Backward compatibility with existing YAML, and all three display modes kept working.
+
+---
+
+# Modernisation plan (2026-12)
+
+Everything above is the older roadmap, kept for its reasoning. This section is the
+current, phased plan; where the two disagree, this section wins (it carries the owner
+decisions of 2026-12-16). The phase list is unchanged from the plan as written:
+Phase 0 safety net, 1 rain range bars, 2 tooltips, 3 foundations, 4 multi-resolution
+series, 5 the leaner look (incl. wind pointers), 6 config and editor, 7 accessibility,
+8 performance and build, 9 theming, 10 tests, 11 deferred.
+
+**Standing rule for every phase: the direct met.no calls (`src/weather-api.ts`,
+`src/api-status.ts`, the timers) are not changed, and the HTTP header time limits
+(`Expires`, `Last-Modified`, caching) are kept or made stricter.** See
+*Rules for talking to met.no* in `AGENTS.md`.
+
+## Modernisation plan — Meteogram Card
+
+Written 2026-12-16 against `main` at `30ebbcf` (package version 2026.11.2). Status: **proposal for
+review**. No card code was changed in producing it. It was written from reading `src/`, `test/`,
+`README.md`, `AGENTS.md`, `ANIMATION.md`, `doc/ROADMAP.md`, `doc/DEV.md`, the changelogs and the
+CI workflows. `npm install` was not run, so the unit and browser tests were read, not executed;
+every "how to verify" below assumes a normal dev machine.
+
+Wanted by the owner: a **leaner look**; **tooltips with weather details**; **rain bars with rounded
+ends showing maximum and minimum precipitation** where the data has it — plus whatever else makes
+sense (config/editor, accessibility, performance, theming, tests, build).
+
+---
+
+### 1. Review findings
+
+#### 1.1 What the card is
+
+A Lit web component (`custom:meteogram-card`) drawing one SVG chart with D3: temperature curve with
+gradient, rain/snow bars, cloud band, pressure curve, wind barbs, weather icons, a day/night strip
+and date/hour labels. Data comes from a Home Assistant `weather` entity (subscription, HA 2023.9+)
+or directly from met.no (browser `fetch`, `localStorage` cache). ~7.8k lines of TypeScript, 13
+translation files, a HACS-distributed single `dist/meteogram-card.js`.
+
+#### 1.2 Architecture
+
+| Area | State | Note |
+|---|---|---|
+| `src/meteogram-card-class.ts` | **5052 lines, ~80 methods** | Lifecycle, two data sources, both timers, visibility handling, sizing, diagnostics, info panel, render. The "god class" the ESLint config itself mentions. |
+| `src/meteogram-chart.ts` | 1849 lines | One class, one `draw*` method per band. Each drawer owns a `<g>` layer; most are keyed d3 joins (animation work, `ANIMATION.md`). Axes/grid/labels/legends are **not** yet joins. |
+| `src/layout.ts` | 154 lines, unit tested | Good: one pure function decides every band position. Still carries "legacy" constants whose own comments say they are wrong (dead space in core/focussed modes). |
+| `src/weather-api.ts` (935), `weather-entity.ts` (873) | OK, heavily guarded | The met.no rules in `AGENTS.md` are load-bearing and well tested (`test/fetch-guards.mjs`, `error-report.test.ts`, `api-status.test.ts`). **Not to be touched by this plan.** |
+| `src/config-form.ts` + `meteogram-card-editor.ts` | Modern: HA schema form | Rewritten recently; labels/helpers translated; no cross-field help, no preview. |
+| `src/solar.ts`, `conversions.ts`, `translations.ts`, `api-status.ts` | Small, pure, tested | Good model for how new logic should be written. |
+| Styles | Lit `css` + `styles:` config → CSS custom properties on host | Dark-mode override via `modes: dark`. Two config formats (old one rejected). Some colours are still chosen in JS. |
+
+#### 1.3 Rendering approach
+
+* D3 drawing into a persistent SVG, one layer per band; keyed joins on forecast **timestamp** (the
+  traps are documented and were each hit once).
+* Geometry from `chartLayout()`; bands declared to it.
+* Byte-level snapshot compare (`test/snapshot.mjs`, `compare.mjs`) plus `geometry.mjs` guard
+  refactors. A remarkable amount of regression infrastructure for a small card — keep it.
+* The x scale is **by index**, while met.no is hourly then 6-hourly. Every feature that needs "which
+  time is this x" has to work around that (wind barbs, pressure window, tap → hour). Recurring
+  theme in `ROADMAP.md`.
+
+#### 1.4 Precipitation — the state of the user's #1 item
+
+* `rainMin` is fetched (met.no `precipitation_amount_min`; entity `precipitation_min`), validated,
+  cached, unit-converted, sliced — **and never drawn**.
+* `rainMax` is drawn as a second, lighter, zero-anchored bar *behind* the rain bar
+  (`drawRainBars`, `meteogram-chart.ts:1127`). So a "maximum" exists, a *range* does not.
+* Bars are square `rect`s, `height = … * 0.7` (an unexplained fudge), with a 2 px floor.
+* Labels (`rain-label`, `rain-max-label`) are enter-only and are removed by hand every redraw — not
+  yet joined/animated.
+* The range exists for **few users**: met.no only supplies it in the Nordic model area, and HA's
+  weather entity has no standard min/max field (`precipitation_min/max` are read opportunistically).
+  So the fall-back (single bar, today's look) is the common case and must look deliberate.
+  Note `README.md` says the card "uses the complete endpoint to retrieve precipitation probability"
+  — `precipitation_probability` is not read anywhere that I found; verify and fix the README.
+
+#### 1.5 Interaction / tooltips
+
+* The only interactive element is the sun strip: native `<title>` for hover **plus** a custom tap
+  panel (positioning, dismissal, namespaced handler, `test/sun-tap.mjs`). It is a good prototype of
+  the machinery a readout needs and should be **generalised, not duplicated**.
+* No readout for any other series (issue #31). Wind barbs have to be decoded by eye.
+* The info icon has `tabindex`, `aria-label`, `aria-expanded`; the chart does not.
+
+#### 1.6 Weaknesses and drift
+
+1. **God class** — `meteogram-card-class.ts`; any change risks the fetch/timer paths.
+2. **Documentation drift.** `AGENTS.md` says D3 is "loaded globally (`window.d3`)"; the code imports
+   and bundles it and `ensureD3Loaded()` is an empty stub. `types.ts` still has `show_rain`,
+   `focussed`, and a `display_mode` union that omits `minimal` (docs mention it). Release notes exist
+   in `RELEASE_NOTES.md` **and** `doc/RELEASE_NOTES.md`. `doc/DEV.md` documents a cache key that no
+   longer matches `AGENTS.md`. Plans now live in `doc/` (this file).
+3. **Repo clutter:** `tmp/new 6.txt` (a pasted DOM dump), two standalone D3 prototype HTML files in
+   `src/`, `lovelace-meteogram-card.iml`, `test.html` + `dev.html`.
+4. **Bundle:** `import * as d3 from 'd3'` pulls all of D3 into a single un-split file served to
+   dashboards. Only scale/shape/selection/transition/axis/time-format are used.
+5. **Build config:** `tsconfig` target `es2019` vs terser `ecma: 2020`; Rollup comment says "Keep
+   comments" next to `comments: false`; no type-check step in CI (`rollup-plugin-typescript` with
+   `noEmitOnError` is the only gate; ESLint is not run in CI).
+6. **CI:** `npm test` runs **only on release**. PRs/pushes run HACS validation only. The ~25
+   Playwright scripts (`test:browser`) are never run by CI and need `dist/` built first; the
+   `test:browser` npm script lists 8 of the ~20 `.mjs` files.
+7. **Accessibility:** SVG has no `role`/accessible name/description; information is colour- and
+   position-only; no keyboard route to values; `animate` ignores `prefers-reduced-motion`; the
+   sun-strip hit targets are pointer-only.
+8. **Look:** dense — frame, grid, two value axes, legend, date row, hour row, wind band, cloud band,
+   icons that sit 40 px above the curve and collide with its peaks (`ROADMAP.md`).
+9. **Layout model leftovers:** `LEGACY_TOP_RESERVE` mismatches leave ~20 px (core) / ~10 px
+   (focussed) of dead space at the bottom.
+10. **Fetch-path fragility** is documented and guarded (good) but means any change touching
+    `weather-api.ts` has a high cost — this plan routes around it deliberately.
+
+---
+
+### 2. Existing plans and their status
+
+| Source | What it holds | Status |
+|---|---|---|
+| `doc/ROADMAP.md` (last reassessed 2026-08-21, "clean look" section added after) | Six phases + "clean look" design essay, "Phase 7" readout, seven open review questions | **Status: for review — none of the clean-look decisions were ever answered, and none of the phases is built.** Phase 4 (precipitation range) was marked "do this first" and is still not started. |
+| `next-gen` branch (~800 lines header/imagery) | Phase 2–3 sketch | Never wired in, 124+ commits behind. **Discard** (the roadmap agrees). |
+| `ANIMATION.md` | Staged refactor to persistent SVG + keyed joins | Stages 1, 2, 5 done; stage 3 done for line/rain/cloud/pressure/wind/icons; **open:** axes/grid/labels/legends joins; stage 4 (transitions, `animate`) wired but partly default-off; SVG hand-over to replacement element "parked" (cosmetic 200 ms blank). |
+| `AGENTS.md` "Future Development Notes" | Configurable gradient, frost zone, cache compression, multi-entity comparison | Unscheduled wish list. Only "configurable gradient" overlaps this plan (theming). |
+| Issue #31 (readout), #24/#46 (sizing) | Readout requested; sizing fixed | #31 open → this plan's Phase 2. |
+
+**This plan supersedes the *ordering* in `ROADMAP.md`, not its analysis.** The design reasoning there
+(resolution-driven decisions, pressure trend bands, wind-arrow direction hazard, in-place labelling)
+is good and is referenced rather than repeated. Where this plan decides something the roadmap left
+open, it says so; the user's brief (lean look, tooltips, rounded min/max rain bars) answers several
+of the roadmap's questions already (see §6).
+
+---
+
+### 3. Goals and non-goals
+
+**Goals**
+
+1. A leaner, calmer chart that **replaces** the current look outright (owner decision 2026-12-16: no opt-in period, no `look: classic`).
+2. A tooltip/readout showing the full detail for any hour, usable by tap, hover and keyboard.
+3. Rain bars: rounded, one bar per hour spanning min→max with the expected amount marked; clean
+   fallback when no range exists.
+4. Smaller, faster bundle; a card class that can be changed without touching the fetch path.
+5. Accessible by default; themeable with documented tokens.
+6. CI that runs the lint, type-check, unit and browser tests on every PR.
+
+**Non-goals / hard constraints**
+
+* **No change to how the card talks to met.no.** Nothing in this plan adds a request, header,
+  timer or second path (`AGENTS.md` rules 1–11). Multi-resolution reads series already in the
+  payload. Any step touching `weather-api.ts` beyond *parsing* more fields from the same response
+  needs `test/fetch-guards.mjs` + `error-report.test.ts` green and a real-browser check.
+* No breaking YAML: existing config keeps loading. The lean look replaces the old one outright (owner decision); keys that only tuned the old look are ignored with a console notice. Wind barbs are replaced outright by triangular pointers (owner decision), announced in release notes.
+* Keyed joins on timestamp, bands declared to `layout.ts`, all three display modes kept.
+* No new runtime dependencies (remove, if anything).
+
+---
+
+### 4. Phases
+
+Conventions: each step is one PR, ships on its own as a calendar-versioned release (`2026.12.x`,
+betas via tag suffix, as the release workflow already allows), and leaves the card working. "Files"
+lists what is expected to change; "Verify" is how to prove it. `snapshot` = `node test/snapshot.mjs`
++ `compare.mjs` (byte-exact no-op proof); `geometry` = `test/geometry.mjs`; `unit` = `npm test`;
+`browser` = `npm run build && npm run test:browser`.
+
+#### Phase 0 — Safety net and housekeeping (no user-visible change) · **done 2026-12-16** (0.1–0.5; lint is clean and gated in CI; 0.4 drift fixes are in)
+
+**0.1 CI that actually gates.** Add a workflow on `pull_request` and `push`: `npm ci`, `npm run
+lint`, `tsc --noEmit`, `npm test`, `npm run build`, then the browser tests (Playwright with
+`npx playwright install --with-deps chromium`). Make `test:browser` run *every* `test/*.mjs` that is
+meant to run (a small runner script) instead of a hand-maintained list of 8.
+*Outcome:* a PR with a broken test cannot merge. *Files:* `.github/workflows/ci.yml`,
+`package.json`, `test/run-browser.mjs`. *Verify:* open a PR that deliberately breaks one test; CI
+red.
+
+**0.2 Baseline numbers.** Record bundle size (raw/gzip), draw time for the 48 h and 240 h fixtures,
+and snapshot hash in `doc/BASELINE.md`; add a size check to CI that fails on +10 %. *Files:*
+`doc/BASELINE.md`, `tools/size-check.mjs`. *Verify:* run locally; CI prints the delta.
+
+**0.3 Clean up the repo.** Delete `tmp/new 6.txt`, the `.iml`; move the two `src/*.html` D3
+prototypes to `doc/prototypes/` (or delete); collapse the two release-notes files into one;
+make `doc/DEV.md` match `AGENTS.md` for cache keys. *Verify:* `npm run build` + `unit` unchanged;
+`git grep "new 6"` empty.
+
+**0.4 Fix drift in docs and types.** `AGENTS.md`: D3 is bundled, not global; drop `ensureD3Loaded`;
+`types.ts`: remove `show_rain`/stale comments, include `minimal`; fix README claim about
+precipitation probability (or implement it — see questions). *Verify:* `tsc --noEmit`, lint, `unit`.
+
+**0.5 Decide where plans live** (`doc/`) and merge this file with `ROADMAP.md` into one
+status-tracked roadmap (see open question Q9). *Files:* docs only.
+
+#### Phase 1 — Rain: rounded min/max range bars *(first feature; the roadmap's own "do this first")*
+
+Constraint carried from `ANIMATION.md`: keep the join keyed on `d.t`, enter/update/exit intact.
+
+**1.1 Pure precipitation model.** New `src/precip.ts` with
+`precipSlots(data, N) → {t, index, expected, min, max, hasRange}[]`. Rules: `expected` from `rain`;
+`min`/`max` used only when both are numbers and `min ≤ expected ≤ max` (clamp and flag otherwise);
+`hasRange` is **per slot** (met.no gives the range only for the hourly part, not 6-hourly); series
+absent → no range. Replaces the scattered `_dataAvailability.precipitationMinMax` checks in the
+drawer. *Files:* `src/precip.ts`, `test/precip.test.ts`. *Verify:* `unit` with cases: full range,
+no range, hourly-then-6-hourly mix, `min>expected`, nulls, zero.
+
+**1.2 One rounded bar per slot.** In `drawRainBars` replace the two zero-anchored bars with a single
+rounded `rect` per slot: top at `yPrecip(max)`, bottom at `yPrecip(min)` for range slots, and
+zero→expected for slots without range (today's look, now with rounded top). `rx = min(barWidth/2,
+radius)`, radius a token (default 3 px). Floor: a trace of rain stays ≥ 2 px tall. Drop the `*0.7`
+fudge only after confirming against the fixtures what it compensates for (document the finding).
+Keep `joinBars` and exit-to-baseline. *Files:* `meteogram-chart.ts` (`drawRainBars`), `precip.ts`.
+*Verify:* `geometry` (bar bounds inside plot), `redraw`/`join` browser tests, new browser test
+`rain-range.mjs`: exit/enter with a shrinking range animates without NaN; screenshot of the Nordic
+fixture and of a non-Nordic fixture compared by eye. `snapshot` will legitimately change; re-capture.
+
+**1.3 Expected-amount marker.** Draw the expected value inside the range as a rule or a darker inset
+segment (decide by eye on the wet fixture; must stay visible when min≈max). Appears only for range
+slots; non-range slots are already "expected". *Verify:* browser screenshot at 48 h and 120 h;
+`geometry`.
+
+**1.4 Labels.** Join (not enter-only) the labels; show `max` (or the range, `0.4–1.2`) at the bar
+top, de-cluttered with the existing width-based thinning; keep the 1-decimal/0-decimal rule and unit.
+*Verify:* `redraw` test (no leaked `.rain-label`), 240 h fixture stays legible.
+
+**1.5 Theming and docs.** Tokens `meteogram-rain-bar-color` (existing), `meteogram-rain-range-color`
+(replaces the max colour; old name still honoured), `meteogram-rain-bar-radius`. README table and
+`STYLES.md` updated; the "range is absent for most people" text rewritten for the new look.
+*Verify:* `unit` for the style-variable parser; visual check in dark mode.
+
+*Optional 1.6 (see Q4):* if the user wants ranges outside the Nordic area, derive a *probability
+band* from `precipitation_probability` (already in met.no's "complete" product) — a fetch-path-free
+parse change only. Not started without an answer.
+
+#### Phase 2 — Tooltips / point readout (issue #31)
+
+Design rules from the roadmap stand: tap first, hover as convenience, one panel (not one per series),
+missing fields are *omitted not blanked*, panel keyed on time, honest about 6-hour slots.
+
+**2.1 Slot lookup and formatter (pure).** `src/readout.ts`: `slotAtX(x, times, scale)` →
+`{index, t, spanHours}` (nearest slot with its interval, so a 6-hourly point reports "14:00–20:00");
+`describeSlot(data, i, units, lang)` → ordered rows (temperature, feels-like if available, condition
+text from the symbol code, precipitation *expected + range*, wind *speed/gust/from-direction as
+compass + degrees*, cloud %, pressure, sun state). Uses existing `conversions.ts` and `translations.ts`.
+*Verify:* `unit` with the real fixture (hourly and 6-hourly slot, each field missing in turn).
+
+**2.2 Generalise the sun-strip panel into a shared overlay.** Extract the panel code from
+`drawSunStrip` into `src/tooltip.ts` (`showAt(rootSvg, anchorX, content)`, `hide`, positioning that
+keeps it inside the card, dismissal, namespaced events); the sun strip is re-implemented on it.
+*Files:* `tooltip.ts`, `meteogram-chart.ts`. *Verify:* `sun-tap.mjs` unchanged and green; `snapshot`
+no-op for the chart (panel is created lazily).
+
+**2.3 Hit layer + cursor guide.** One transparent `rect` over the plot (topmost layer, below the sun
+strip hits) handling `pointermove` (mouse/pen: show on hover with a thin vertical guide and point
+markers on the curve) and `click`/touch (pin; second tap elsewhere or Esc dismisses). Disabled when
+`tooltip: false`. Must not break scrolling on touch (`touch-action: pan-y`). *Verify:* new
+`readout.mjs` browser test: hover shows, tap pins, tap outside closes, panel stays inside card at
+both edges, no listeners left after remount (extend `listener-leak.mjs`).
+
+**2.4 Survive redraws.** The panel pins to a timestamp: on redraw it moves with that hour; if the
+hour left the window it closes. Never retargets silently. *Verify:* `redraw.mjs`-style test advancing
+the fixture one hour with a pinned panel.
+
+**2.5 Keyboard and screen reader.** The plot becomes focusable (`tabindex=0`, `role="application"`
+or a roving listbox): ←/→ move by slot, Home/End jump, Esc closes; the panel text is mirrored into an
+`aria-live="polite"` region. See Phase 5 for the rest of a11y. *Verify:* browser test with keyboard
+only; axe scan (Phase 8).
+
+**2.6 Config + docs.** `tooltip: true`, **on by default from the first release (owner decision)**; ships only once 2.3–2.5 are green, editor toggle, README
+section including the wind-from convention. *Verify:* editor renders the toggle; YAML without the key
+behaves as default.
+
+#### Phase 3 — Foundations for a leaner look (refactors, each snapshot-proven no-ops)
+
+The lean look touches nearly every drawer; doing it inside two 1.8k/5k-line files is the main risk.
+Do these first.
+
+**3.1 Split `meteogram-chart.ts` into per-band modules** (`bands/temperature.ts`, `rain.ts`, `wind.ts`,
+`cloud.ts`, `pressure.ts`, `sun-strip.ts`, `axes.ts`, `icons.ts`) with a thin orchestrator.
+One band per PR. *Verify each:* `snapshot` byte-identical, `geometry`, `unit`, `browser`.
+**3.2 (DROPPED by owner: card class stays as is) Extract the data/fetch half of the card class** (`controllers/` — forecast source, timers,
+visibility) as Lit reactive controllers *without changing any behaviour or file the met.no rules
+name* beyond moving it; `test/fetch-guards.mjs` and `cache-expiry.mjs` must pass untouched. Do this
+last in the phase and only if 3.1 went smoothly; it is the riskiest item in the plan and is optional
+for the user-facing goals. *Verify:* all fetch tests, `multi-card`, `reconnect`, `handoff`.
+**3.3 Finish the keyed joins** for axes, grid, date and hour labels, legends (`ANIMATION.md` stage
+3 tail) and make `animate` honour `prefers-reduced-motion`. *Verify:* `snapshot` (or `geometry` where
+wrappers are added), `redraw`.
+**3.4 Retire the legacy layout constants** (`LEGACY_TOP_RESERVE`) so `slack` is zero in every mode,
+behind a snapshot re-capture and `layout.test.ts` updates. *Verify:* `layout.test.ts`,
+`panel-ratchet.mjs`, `panel-growth.mjs`, visual check of core/focussed.
+
+#### Phase 4 — Multi-resolution series (prerequisite for in-place labels at long spans)
+
+**4.1 Parse `next_6_hours`/`next_12_hours` fully** into separate series from the *same* response
+(entity mode: derive 6/12-hour aggregates from hourly data). Cache format version bump with
+migration; required-arrays check updated. *Careful:* parsing only — no fetch change; run fetch
+guards. *Files:* `weather-api.ts` (parser only), `weather-entity.ts`, `types.ts`.
+**4.2 Choose resolution from the span** (≤72 h hourly, ≤168 h 3-hourly style aggregation, beyond
+that 6 h), with `resolution: auto|hourly|6h` config. *Verify:* `unit` on the aggregation (precip
+sums, temperature mean/extremes, wind vector mean, symbol = most severe); `geometry` at 240 h.
+**4.3 Make x time-based, not index-based**, so slots with different intervals draw correctly and
+`slotAtX` (2.1) becomes exact. *Verify:* `snapshot` re-capture, `join.mjs`, readout tests.
+
+#### Phase 5 — The leaner look (replaces the current look; no `look` key)
+
+Decisions follow the brief; the roadmap's open questions are listed in §6. **Owner decision
+(2026-12-16): lean is simply the default and replaces all other looks — there is no `look` config key
+and no `classic` mode to keep alive.** Consequences: each step changes the one look directly, so each
+ships as its own release with a release-note headline; the snapshot tests are re-captured deliberately
+per step (no "classic unchanged" comparison); the tooltip (Phase 2) still lands first so nothing the
+old axes/legend showed is lost; options that existed only to tune the old look (axis/legend toggles)
+are mapped to the lean equivalent or ignored with a one-time console notice, never an error.
+
+**5.1 Frame and grid recede.** Lean: no outer frame, grid reduced to faint day separators, no axis
+lines. *Verify:* `geometry`, screenshots light/dark, `compare`/snapshots re-captured for the new look.
+**5.2 Axes → in-place values.** Drop the temperature and pressure axes; label the current value and
+each day's high/low on the curve (needs 4.x at long spans; before that lean is limited to ≤72 h and
+keeps the faint grid beyond it, stated in docs). *Verify:* `unit` for the "which points to
+label" function; screenshot at 24/48/120 h.
+**5.3 Icons stay on the curve (decided by the owner).** Icons keep riding the temperature curve; no
+fixed band. Instead, label placement avoids them: temperature labels (5.2) go inside the curve's turns
+(peak labels below/inside a crest, trough labels above), and a pure `placeLabels()` function checks each
+label box against icon boxes and nudges or drops the label on collision. The 40 px offset is replaced by
+an offset that follows the local slope so icons clear peaks. No `layout.ts` band is added. *Verify:*
+`unit` for `placeLabels()` (no overlaps on the recorded fixtures); screenshots at 24/48/120 h.
+**5.4 Pressure as a trend strip** using the roadmap's decided bands (0.8/2.5/4.0 hPa/day, 4 h minimum
+run, one solid rect per run); `show_pressure` keeps the curve available. Pure `pressureRuns()` with
+unit tests against the recorded fixture (28/63/101/45 hours).
+**5.5 Wind (owner decision 2026-12-16: no barbs).** Barbs are removed; there is no `wind_style` key. Each wind sample is a small **triangular pointer** (isoceles, tip = direction of travel) over the sustained speed number, with **gusts as a second, lighter number** (Met Office web style). The pointer points where the wind is **going**; the compass letter (the "from" direction) sits beside it and the tooltip states the convention, because this is the 180-degree hazard the roadmap names, and it now applies to every card, not only opt-in ones. Speed number follows the card's speed unit; knots stay available for the glider-pilot user via the unit setting. Optionally the triangle's size or fill steps up with speed (Beaufort-like bands, 3 steps max). Barb drawing code, `README` barb legend and the barb tests are deleted. **No design notes on the triangular pointer were found** in the repo, the earlier task's files or this context's memory (only the Met Office chevron decision); the shape details above are a proposal until the owner supplies the notes. *Verify:* `unit` for the direction convention (met.no `from` degrees to pointer rotation = from+180); screenshots at 24/48/120 h; release note announces that every card's wind glyphs change.
+**5.6 Typography and density.** One type scale via tokens, fewer legend entries (the readout names
+series), tighter vertical rhythm in `layout.ts`. *Verify:* `layout.test.ts`.
+**5.7 Retire the old look's code.** Remove the dead frame/axis/legend drawing and the config keys only it used (kept parsed and ignored for one release, with a console notice), so only one look is maintained.
+
+#### Phase 6 — Config and editor
+
+**6.1 Config normalisation module.** One `normaliseConfig()` (pure, tested) handling legacy keys
+(`focussed`, `show_rain`, old `styles:` format), defaults (shared with `CARD_DEFAULTS`) and
+validation with friendly console warnings; `setConfig` calls it. *Verify:* `unit` with every legacy
+shape in README/release notes.
+**6.2 Editor additions** for `look`, `tooltip`, `wind_style`, `resolution`, rain radius; grouped
+sections; helper text; keep the "no `assertConfig`" rule. *Verify:* editor loads in the dev harness
+with YAML that has none of the new keys; `config-form` unit test on schema shape.
+**6.3 Card integration extras:** `getStubConfig()` that pre-fills a sensible weather entity,
+`getCardSize`/`getGridOptions` (sections view min/max rows/columns), `getConfigForm` preview.
+*Verify:* add-card dialog shows the card with data; sections view resizes.
+**6.4 Style tokens in the editor** (colour pickers for 6–8 key tokens) — optional.
+
+#### Phase 7 — Accessibility
+
+**7.1 SVG semantics:** `role="img"` + `aria-labelledby` pointing at a generated `<title>`/`<desc>`
+summary ("Forecast for the next 48 h: high 12 °, low 4 °, rain expected Thursday 14:00–17:00…").
+**7.2 Not by colour alone:** rain and temperature differences use position/shape/labels too; check
+contrast of every token default in both themes (target 4.5:1 for text, 3:1 for graphics).
+**7.3 Reduced motion** (done in 3.3), **focus styles** for the plot and info icon, 44 px minimum hit
+targets for the sun strip and tooltip trigger.
+**7.4 Automated checks:** axe-core in a Playwright test on the dev harness, in CI.
+
+#### Phase 8 — Performance and build
+
+**8.1 Tree-shake D3:** replace `import * as d3 from 'd3'` with the specific `d3-scale`,
+`d3-shape`, `d3-selection`, `d3-transition`, `d3-array`, `d3-time-format` imports. Target: ≥ 40 %
+smaller bundle (to be measured against 0.2). *Verify:* `snapshot` no-op, size-check.
+**8.2 Build modernisation:** align `tsconfig` target and terser `ecma` at `es2022` (done early, with the baseline decision), drop the misleading
+comment, add `tsc --noEmit` script, consider Vite/esbuild only if Rollup becomes a burden (not
+proposed by default). *Verify:* CI build, load `dist` in dev harness.
+**8.3 Runtime work:** debounce `ResizeObserver` redraws to one per frame; skip redraw when the data
+hash and size are unchanged (partly present); lazy-draw when off-screen (IntersectionObserver
+exists); measure with the 240 h fixture, budget < 30 ms per redraw. *Verify:* a timing assertion in
+`redraw.mjs`, numbers in `BASELINE.md`.
+**8.4 Dependencies:** keep `lit` and D3 modules current; `npm audit` in CI (informational).
+
+#### Phase 9 — Theming
+
+**9.1 Token inventory:** one documented list (`doc/THEMING.md`) of all `--meteogram-*` variables
+with defaults for light/dark and mapping to HA theme variables (`--primary-text-color`,
+`--divider-color`, `--secondary-text-color`); remove colours chosen in JS (gradient stops become
+tokens: `meteogram-temp-cold/mid/warm`).
+**9.2 Follow HA theming properly:** derive the dark-mode switch from HA's own theme signal where
+available rather than only the card's `modes: dark`, keeping the old keys working. *Verify:* theme
+switch test in the dev harness; `styles:` unit test.
+**9.3 Presets:** The lean look's calm palette is the default; optional `palette: default | mono | high-contrast`.
+
+#### Phase 10 — Tests and quality (continuous, but with concrete steps)
+
+**10.1 Convert the Playwright `.mjs` scripts to one runner** (shared server, shared fixtures, one
+report) — `@playwright/test` if desired; keep scripts' assertions. **10.2 Visual regression:**
+screenshot baselines for the lean look × light/dark × 24/48/240 h, stored in-repo, updated
+deliberately. **10.3 Coverage** for pure modules (target ≥ 90 % for `precip`, `readout`,
+`pressureRuns`, `normaliseConfig`, `layout`). **10.4 Real-browser met.no check** (manual, documented
+procedure) to be run before any release touching transport, per `AGENTS.md` "CORS wall".
+**10.5 Contract test** for entity forecasts (HA's `weather/subscribe_forecast` message shape) with a
+recorded message.
+
+#### Phase 11 — Deferred / later
+
+SVG hand-over between replacement elements
+(`ANIMATION.md`, cosmetic); multi-entity comparison; configurable frost zone.
+
+---
+
+### 5. Suggested release order
+
+| Release | Contents |
+|---|---|
+| 2026.12.x | 0.1–0.5 (CI, housekeeping, docs) |
+| 2026.12.y / 2027.1.x | **Phase 1 (rain range)** — a first visible win |
+| 2027.1.x–2027.2.x | **Phase 2 (tooltip)** — in parallel with Phase 3.1 if two people/agents are working |
+| 2027.2.x | Phase 3 (foundations), Phase 8.1–8.2 (smaller bundle) |
+| 2027.3.x | Phase 4 (resolution) then Phase 5.1–5.5 (lean look, replaces the old one), Phase 6, Phase 7 |
+| 2027.4.x+ | 5.6–5.7, Phase 9, 10, then Phase 11 as wanted |
+
+Phases 1 and 2 do not depend on anything else and can go first; 5 depends on 3.1 and 4.
+
+### 6. How the roadmap's open questions are now treated
+
+| Roadmap question | Treatment here |
+|---|---|
+| 1 Icons: band or on-curve | **Answered: stay on the curve**; labels placed inside the turns (5.3). |
+| 2 Temperature labels | Current + daily high/low (5.2). |
+| 3 Tint as coarse scale | **Answered: skip for now**; kept as a possible later improvement (section 9). |
+| 4 Pressure | Trend strip, curve kept behind `show_pressure` (5.4). |
+| 5 Gusts | **Answered by the owner: second number**, Met Office style (5.5). |
+| 6 Hour axis | Kept; only value axes go (5.2). |
+| 7 Clean look ships with multi-res | Yes — Phase 4 before 5.2 at long spans; lean keeps the faint grid beyond 72 h until then. |
+
+### 7. Risks
+
+| Risk | Mitigation |
+|---|---|
+| **Breaking met.no compliance** → ban for every user | No fetch-path edits (§3); parse-only changes in 4.1 guarded by `fetch-guards.mjs`; real-browser check (10.4). |
+| Refactor regressions in a 5k-line class | Snapshot byte-compare per step; split chart first; 3.2 optional. |
+| Lean look hides information users read | Tooltip lands *before* it so every value stays reachable; release notes headline each step; old config keys ignored with a notice, not an error. (No classic fallback by owner decision.) |
+| Rain range is absent for most users, so the headline feature looks unchanged | The fallback bar is redesigned too (rounded, same palette); Q4 (probability band) could widen coverage. |
+| Hover tooltips useless on tablets | Tap-first design, keyboard support, tested with touch emulation. |
+| Index-based x scale breaks readout at 6 h slots | Slot-span aware lookup (2.1) now; time-based scale in 4.3. |
+| Pointer shows where wind goes, barbs showed where it came from | Compass letter beside the pointer, tooltip states it, loud release note. |
+| Snapshot tests churn on legitimate visual change | Re-capture deliberately per PR; `geometry` stays the invariant. |
+| Cache format change (4.1) breaks stale caches | Versioned cache with migration; existing validation clears corrupt entries. |
+| HA/WebKit custom-element-in-SVG pitfall | Keep plain markup/SVG only (`ANIMATION.md` warning); no `ha-*` inside the SVG. |
+| Tests could not be run while writing this plan | First action of Phase 0: run `npm ci && npm test && npm run build && npm run test:browser` and record the baseline. |
+
+### 8. Open questions for the owner
+
+1. ~~Icons: fixed band or on the curve?~~ **Answered by the owner: stay on the curve**, labels inside the turns (5.3).
+2. ~~Background temperature tint?~~ **Answered by the owner: skip for now**, keep in the plan as a potential later improvement (section 9).
+3. ~~Gusts in the lean wind band?~~ **Answered by the owner: a second number**, in the Met Office web style.
+4. **Rain range outside the Nordic area:** should the card derive a *probability band* from met.no's
+   `precipitation_probability` (parse-only), or show a plain rounded bar there and leave the range for
+   Nordic users and entities that supply min/max?
+5. ~~Tooltip default?~~ **Answered by the owner: on by default from its first release** (`tooltip: false` turns it off).
+6. ~~Lean look default?~~ **Answered by the owner: lean is the default and replaces all other looks** (no `look` key, no classic).
+7. ~~Wind default?~~ **Answered by the owner: no barbs**; a triangular pointer replaces them (5.5). Open: the owner's earlier design notes on the pointer were not found; please supply them.
+8. ~~Splitting the card class (3.2)?~~ **Answered by the owner: leave as is.** The 5052-line card class is not split; the plan stops after splitting the chart (3.1). Item 3.2 is dropped.
+9. ~~Where plans live?~~ **Done: `doc/`.** The plan is a section of this file; the baseline is `doc/BASELINE.md`.
+10. ~~Browser/HA baseline?~~ **Answered by the owner: raise to whatever is natural and required.** Decided floor: Chrome/Edge 111+, Firefox 121+, Safari 16.4+ (the first versions that all support `:has()`, container queries, `color-mix()` and ES2022); Home Assistant 2023.9+ (unchanged: forecast subscriptions are the real requirement, declared in `hacs.json`). Build target becomes `es2022` in 8.2.
+11. ~~Build tool?~~ **Decided (owner delegated): stay on Rollup.** It already builds on GitHub Actions, gives a single ES file, and Vite/esbuild would add churn without a benefit for a one-file card. Revisit only if Rollup becomes a burden.
+12. **Versioning:** keep calendar versions, with betas via tag suffix as now?
+13. ~~Header/imagery work?~~ **Answered by the owner: dropped.** Removed from the roadmap; the cloud-band review is moot with it.
+
+### 9. Later improvements (not scheduled)
+
+- **Background temperature tint (lean look).** A coarse warm-to-cool tint behind the plot would
+  restore the temperature scale once the value axes and gridlines are gone. The owner decided to
+  skip it for now; keep it here as an optional token (for example `temperature_tint: true`, off by
+  default) to revisit after the lean look has shipped. Not part of any phase above.
+

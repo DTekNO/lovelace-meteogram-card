@@ -1,6 +1,6 @@
 /**
  * Bundle size check. Prints raw and gzip size of dist/meteogram-card.js and compares it
- * with the baseline in docs/BASELINE.json; fails on growth above 10 %.
+ * with the baseline in doc/BASELINE.json; fails on growth above 10 %.
  *
  *   node tools/size-check.mjs            check against the baseline
  *   node tools/size-check.mjs --update   rewrite the baseline from the current build
@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const BUNDLE = "dist/meteogram-card.js";
-const BASELINE = "docs/BASELINE.json";
+const BASELINE = "doc/BASELINE.json";
 const LIMIT = 0.10;
 
 const buf = readFileSync(BUNDLE);

@@ -1024,7 +1024,6 @@ export class MeteogramChart {
         
         if (hasCustomColor) {
             this.card._debugLog(`⚠️ CSS variable --meteogram-temp-line-color is set to "${tempLineColorVar.trim()}" - using custom color instead of gradient`);
-        } else {
         }
         
         // One persistent element, so d3 interpolates from wherever the line currently
@@ -1752,7 +1751,8 @@ export class MeteogramChart {
             .attr("cy", y1)
             .attr("r", 4);
 
-        let v = speed, wy = y0, step = 7;
+        let v = speed, wy = y0;
+        const step = 7;
         
         // Calculate pennants (50 knots each), then full feathers (10 knots), then half feathers (5 knots)
         const n50 = Math.floor(v / 50);
@@ -1760,7 +1760,6 @@ export class MeteogramChart {
         const n10 = Math.floor(v / 10);
         v -= n10 * 10;
         const n5 = Math.floor(v / 5);
-        v -= n5 * 5;
 
         // Draw pennants (triangles) for 50 knot increments
         for (let i = 0; i < n50; i++, wy += step * 1.5) {

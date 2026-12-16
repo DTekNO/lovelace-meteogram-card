@@ -71,7 +71,7 @@ export class TroubleshootMessageCard extends LitElement {
     // Helper to detect client type and iOS version (if iPad)
     private getClientInfo(): string {
         const ua = navigator.userAgent || "";
-        let info = ua;
+        let info: string;
 
         // Try to detect iPad/iOS and version
         if (/iPad|iPhone|iPod/.test(ua)) {
@@ -162,7 +162,7 @@ export class TroubleshootMessageCard extends LitElement {
                 this.appendLog(`Status API responded with: ${statusResp.status} ${statusResp.statusText}`);
                 if (!statusResp.ok) {
                     const errText = await statusResp.text();
-                    statusResult += `<div class=\"error\">Status fetch failed (variant ${i + 1}).<br>
+                    statusResult += `<div class="error">Status fetch failed (variant ${i + 1}).<br>
                         HTTP ${statusResp.status}: ${statusResp.statusText}<br>
                         ${errText ? `<pre>${errText}</pre>` : ""}</div>`;
                     this.appendLog(`Status error (variant ${i + 1}): ${statusResp.status} ${statusResp.statusText}${errText ? " - " + errText : ""}`);
@@ -170,13 +170,13 @@ export class TroubleshootMessageCard extends LitElement {
                     const statusData = await statusResp.json();
                     const statusStrFlat = JSON.stringify(statusData);
                     const statusStr = JSON.stringify(statusData, null, 2);
-                    statusResult += `<div class=\"status\">\n<b>Met.no Status Response (variant ${i + 1}):</b><br>\n<pre>${statusStr.slice(0, 200)}${statusStr.length > 200 ? "..." : ""}</pre>\n<span style=\"font-size:0.9em;color:#333;\">Last checked: ${new Date().toLocaleString()}</span>\n</div>`;
+                    statusResult += `<div class="status">\n<b>Met.no Status Response (variant ${i + 1}):</b><br>\n<pre>${statusStr.slice(0, 200)}${statusStr.length > 200 ? "..." : ""}</pre>\n<span style="font-size:0.9em;color:#333;">Last checked: ${new Date().toLocaleString()}</span>\n</div>`;
                     this.appendLog(`Status API call successful (variant ${i + 1}).`);
                     this.appendLog(`Status JSON (variant ${i + 1}): ${statusStrFlat}`);
                     statusSuccess = true;
                 }
             } catch (err: any) {
-                statusResult += `<div class=\"error\">Status fetch error (variant ${i + 1}):<br>\n${err?.message ? err.message : err}</div>`;
+                statusResult += `<div class="error">Status fetch error (variant ${i + 1}):<br>\n${err?.message ? err.message : err}</div>`;
                 this.appendLog(`Status fetch error (variant ${i + 1}): ${err?.message ? err.message : err}`);
             }
             if (i < statusUrls.length - 1) {
@@ -205,18 +205,18 @@ export class TroubleshootMessageCard extends LitElement {
                 this.appendLog(`Forecast API responded with status: ${resp.status} ${resp.statusText}`);
                 if (!resp.ok) {
                     const errText = await resp.text();
-                    forecastResult += `<div class=\"error\">Forecast fetch failed (variant ${i + 1}).<br>\nHTTP ${resp.status}: ${resp.statusText}<br>\n${errText ? `<pre>${errText}</pre>` : ""}</div>`;
+                    forecastResult += `<div class="error">Forecast fetch failed (variant ${i + 1}).<br>\nHTTP ${resp.status}: ${resp.statusText}<br>\n${errText ? `<pre>${errText}</pre>` : ""}</div>`;
                     this.appendLog(`Forecast error (variant ${i + 1}): ${resp.status} ${resp.statusText}${errText ? " - " + errText : ""}`);
                 } else {
                     const data = await resp.json();
                     const forecastStr = JSON.stringify(data, null, 2);
                     const forecastStrFlat = JSON.stringify(data);
-                    forecastResult += `<div class=\"status\">\n<b>Met.no Forecast Response (variant ${i + 1}):</b><br>\n<pre>${forecastStr.slice(0, 200)}${forecastStr.length > 200 ? "..." : ""}</pre>\n<span style=\"font-size:0.9em;color:#333;\">Last checked: ${new Date().toLocaleString()}</span>\n</div>`;
+                    forecastResult += `<div class="status">\n<b>Met.no Forecast Response (variant ${i + 1}):</b><br>\n<pre>${forecastStr.slice(0, 200)}${forecastStr.length > 200 ? "..." : ""}</pre>\n<span style="font-size:0.9em;color:#333;">Last checked: ${new Date().toLocaleString()}</span>\n</div>`;
                     this.appendLog(`Forecast API call successful (variant ${i + 1}).`);
                     this.appendLog(`Forecast JSON (variant ${i + 1}): ${forecastStrFlat.slice(0, 50)}${forecastStr.length > 50 ? "..." : ""}`);
                 }
             } catch (err: any) {
-                forecastResult += `<div class=\"error\">Forecast fetch error (variant ${i + 1}):<br>\n${err?.message ? err.message : err}</div>`;
+                forecastResult += `<div class="error">Forecast fetch error (variant ${i + 1}):<br>\n${err?.message ? err.message : err}</div>`;
                 this.appendLog(`Forecast fetch error (variant ${i + 1}): ${err?.message ? err.message : err}`);
             }
             if (i < forecastUrls.length - 1) {

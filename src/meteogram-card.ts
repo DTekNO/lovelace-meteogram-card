@@ -11,18 +11,6 @@ declare global {
     customCards?: Array<{ type: string; name: string; description: string }>;
     d3: any; // Add d3 to the Window interface
   }
-
-  // Fix the d3 namespace declaration to remove the BaseType reference
-  namespace d3 {
-    // Simple interface that avoids referencing non-existent types
-    interface Selection {
-      node(): Element | null;
-
-      selectAll(selector: string): any;
-
-      remove(): void;
-    }
-  }
 }
 
 // Print version info - based on mushroom cards implementation
@@ -94,9 +82,9 @@ const cleanupExpiredForecastCache = () => {
 printVersionInfo();
 
 // Tell TypeScript that the class is being used
-// @ts-ignore: Used by customElement decorator
-window.customElements.get("meteogram-card") ||
+if (!window.customElements.get("meteogram-card")) {
   customElements.define("meteogram-card", MeteogramCard);
+}
 
 // Home Assistant requires this for custom cards
 (window as any).customCards = (window as any).customCards || [];

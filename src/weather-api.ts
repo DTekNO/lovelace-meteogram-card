@@ -929,7 +929,7 @@ export class WeatherAPI {
 
             this._forecastData = result;
         } catch (err) {
-            throw new Error("Failed to parse weather data: " + (err instanceof Error ? err.message : String(err)));
+            throw new Error("Failed to parse weather data: " + (err instanceof Error ? err.message : String(err)), { cause: err });
         }
     }
 }
