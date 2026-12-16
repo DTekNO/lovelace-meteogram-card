@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import { trnslt } from "../translations";
-import { persistentPath, type ChartCtx } from "./shared";
+import { persistentLegend, persistentPath, type ChartCtx } from "./shared";
 
 export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (number|null)[], x: any, yTemp: any, legendX?: number, legendY?: number) {
 
@@ -9,7 +9,7 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
     // The layer is no longer cleared for us — the path has to survive for the
     // transition below to have anywhere to start from. Everything else in here is
     // still rebuilt each draw, so it is removed by hand until it too is converted.
-    chart.selectAll(":scope > *:not(path.temp-line)").remove();
+    chart.selectAll(":scope > *:not(path.temp-line):not(text.legend)").remove();
 
     const gradientId = `temp-gradient-${Math.random().toString(36).substr(2, 9)}`;
     
@@ -202,14 +202,8 @@ export function drawTemperatureLine(ctx: ChartCtx, chart: any, temperature: (num
         }
 
         // Draw colored top legend if coordinates are provided
-        if (legendX !== undefined && legendY !== undefined) {
-            chart.append("text")
-                .attr("class", "legend legend-temp")
-                .attr("x", legendX)
-                .attr("y", legendY)
-                .attr("text-anchor", "start")
-                .text(trnslt(ctx.card.hass, "ui.card.meteogram.attributes.temperature", "Temperature") + " (" + ctx.card._tempUnit + ")");
-        }
+        persistentLegend(chart, "legend-temp", legendX, legendY,
+            trnslt(ctx.card.hass, "ui.card.meteogram.attributes.temperature", "Temperature") + " (" + ctx.card._tempUnit + ")");
         
 
 }

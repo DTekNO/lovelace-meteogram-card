@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import { trnslt } from "../translations";
-import { persistentPath, type ChartCtx } from "./shared";
+import { persistentLegend, persistentPath, type ChartCtx } from "./shared";
 
 export function drawPressureLine(ctx: ChartCtx, chart: any, pressure: (number|null)[], x: any, yPressure: any, legendX?: number, legendY?: number) {
 //
@@ -10,7 +10,7 @@ export function drawPressureLine(ctx: ChartCtx, chart: any, pressure: (number|nu
         .y((d: number | null) => yPressure(d as number));
 
     // Still cleared by hand: the axis and legend below are built fresh each draw.
-    chart.selectAll(":scope > *:not(path.pressure-line)").remove();
+    chart.selectAll(":scope > *:not(path.pressure-line):not(text.legend)").remove();
     persistentPath(ctx, chart, "pressure-line", pressureLine(pressure) ?? "",
         // Ensure no area fill, let CSS handle stroke
         (sel: any) => sel.attr("fill", "none")).datum(pressure);
@@ -40,12 +40,6 @@ export function drawPressureLine(ctx: ChartCtx, chart: any, pressure: (number|nu
     }
 
     // Draw colored top legend if coordinates are provided
-    if (legendX !== undefined && legendY !== undefined) {
-        chart.append("text")
-            .attr("class", "legend legend-pressure")
-            .attr("x", legendX)
-            .attr("y", legendY)
-            .attr("text-anchor", "start")
-            .text(trnslt(ctx.card.hass, "ui.card.meteogram.attributes.air_pressure", "Pressure") + " (" + ctx.card._pressureUnit + ")");
-    }
+    persistentLegend(chart, "legend-pressure", legendX, legendY,
+        trnslt(ctx.card.hass, "ui.card.meteogram.attributes.air_pressure", "Pressure") + " (" + ctx.card._pressureUnit + ")");
 }

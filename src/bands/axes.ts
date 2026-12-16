@@ -1,32 +1,28 @@
-import type { ChartCtx } from "./shared";
+import { ANIMATION_MS, type ChartCtx } from "./shared";
 
+/**
+ * The four border lines. They persist across redraws and are only moved, so a resize or
+ * a change of plot height does not rebuild them. Top and right/left are heavier than
+ * the bottom, as they always were.
+ */
 export function drawGridOutline(ctx: ChartCtx, chart: any) {
-    chart.append("line")
-        .attr("class", "line")
-        .attr("x1", 0).attr("x2", ctx.card._chartWidth)
-        .attr("y1", 0).attr("y2", 0)
+    const w = ctx.card._chartWidth;
+    const h = ctx.card._chartHeight;
+    // [x1, x2, y1, y2, stroke-width]
+    const edges: Array<[number, number, number, number, number | null]> = [
+        [0, w, 0, 0, 3],
+        [0, w, h, h, null],
+        [w, w, 0, h, 3],
+        [0, 0, 0, h, 3],
+    ];
+    const sel = chart.selectAll("line.line").data(edges);
+    const entering = sel.enter().append("line").attr("class", "line");
+    const all = entering.merge(sel);
+    all.attr("x1", (e: any) => e[0]).attr("x2", (e: any) => e[1])
+        .attr("y1", (e: any) => e[2]).attr("y2", (e: any) => e[3])
         .attr("stroke", "var(--meteogram-grid-color, #e0e0e0)")
-        .attr("stroke-width", 3);
-
-    chart.append("line")
-        .attr("class", "line")
-        .attr("x1", 0).attr("x2", ctx.card._chartWidth)
-        .attr("y1", ctx.card._chartHeight).attr("y2", ctx.card._chartHeight)
-        .attr("stroke", "var(--meteogram-grid-color, #e0e0e0)");
-
-    chart.append("line")
-        .attr("class", "line")
-        .attr("x1", ctx.card._chartWidth).attr("x2", ctx.card._chartWidth)
-        .attr("y1", 0).attr("y2", ctx.card._chartHeight)
-        .attr("stroke", "var(--meteogram-grid-color, #e0e0e0)")
-        .attr("stroke-width", 3);
-
-    chart.append("line")
-        .attr("class", "line")
-        .attr("x1", 0).attr("x2", 0)
-        .attr("y1", 0).attr("y2" , ctx.card._chartHeight)
-        .attr("stroke", "var(--meteogram-grid-color, #e0e0e0)")
-        .attr("stroke-width", 3);
+        .attr("stroke-width", (e: any) => e[4]);
+    // The bottom edge has the default width; an attribute left at null is removed.
 }
 
 export function drawBottomHourLabels(ctx: ChartCtx, svg: any, time: Date[], margin: any, x: any, windBandHeight: number, _width: number) {
@@ -322,17 +318,34 @@ export function drawBottomHourLabels(ctx: ChartCtx, svg: any, time: Date[], marg
         }
     }
     
-    // Draw labels
-    svg.selectAll(".bottom-hour-label")
-        .data(labelData)
-        .enter()
-        .append("text")
+    // Keyed by forecast time so a label follows its hour when the window slides.
+    const sel = svg.selectAll("text.bottom-hour-label")
+        .data(labelData, (d: any) => time[d.index].getTime());
+    sel.exit().remove();
+    const xOf = (d: any) => d.xPos;
+    const opacityOf = (d: any) => labelsToShow.includes(d.index) ? 1 : 0;
+    const entering = sel.enter().append("text")
         .attr("class", "bottom-hour-label")
-        .attr("x", (d: any) => d.xPos)
-        .attr("y", hourLabelY)
+        .attr("x", xOf).attr("y", hourLabelY)
         .attr("text-anchor", "middle")
-        .attr("opacity", (d: any) => labelsToShow.includes(d.index) ? 1 : 0)
-        .text((d: any) => d.hourStr);
+        .attr("opacity", opacityOf);
+    const all = entering.merge(sel);
+    all.text((d: any) => d.hourStr);
+    moveLabels(ctx, sel, xOf, opacityOf, hourLabelY);
+    all.order();
+}
+
+/**
+ * Labels that were already on the chart move to their new place when this draw animates
+ * and snap otherwise. Entering ones were placed when they were appended.
+ */
+function moveLabels(ctx: ChartCtx, existing: any, x: (d: any, i: number) => number, opacity: (d: any, i: number) => number, y: number) {
+    existing.attr("y", y);
+    if (ctx.animating) {
+        existing.transition().duration(ANIMATION_MS).attr("x", x).attr("opacity", opacity);
+    } else {
+        existing.attr("x", x).attr("opacity", opacity);
+    }
 }
 
 export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, d3: any, x: any, yTemp: any, N: number, margin: any, dayStarts: number[], tickOvershoot: number = 12) {
@@ -340,13 +353,14 @@ export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, d3: any, x: a
     // midnight; with the sun strip enabled that space belongs to the strip, which
     // marks midnight itself, so the caller passes 0 and the tick stops at the line.
     const tickLength = tickOvershoot;
-    svg.selectAll(".day-tic")
-        .data(dayStarts)
-        .enter()
-        .append("line")
-        .attr("class", "day-tic")
-        .attr("x1", (d: number) => margin.left + x(d))
-        .attr("x2", (d: number) => margin.left + x(d))
+    const tickX = (d: number) => margin.left + x(d);
+    const tics = svg.selectAll("line.day-tic").data(dayStarts);
+    tics.exit().remove();
+    tics.enter().append("line").attr("class", "day-tic")
+        .attr("x1", tickX).attr("x2", tickX)
+        .attr("y1", margin.top - tickLength)
+        .attr("y2", ctx.card._chartHeight + margin.top);
+    tics.attr("x1", tickX).attr("x2", tickX)
         .attr("y1", margin.top - tickLength)
         .attr("y2", ctx.card._chartHeight + margin.top);
     // Stroke, width and opacity come from the stylesheet, which already has a
@@ -354,32 +368,33 @@ export function drawChartGrid(ctx: ChartCtx, svg: any, chart: any, d3: any, x: a
     // as #1a237e, and an inline attribute beats the rule — so the variable existed,
     // was documented, and did nothing.
 
+    // The groups below persist; calling an axis again updates its ticks in place.
+    const group = (cls: string) => {
+        const g = chart.select(`:scope > g.${cls}`);
+        return g.empty() ? chart.append("g").attr("class", cls) : g;
+    };
 
     // Always add temperature Y axis (left side)
-    chart.append("g")
-        .attr("class", "temperature-axis")
+    group("temperature-axis")
         .call(d3.axisLeft(yTemp)
             .tickFormat((d: any) => `${d}`));
 
-    // Add temperature Y axis for horizontal grid lines (no numbers)
-    chart.append("g")
-        .attr("class", "grid")
+    // Temperature Y axis for horizontal grid lines (no numbers)
+    group("grid")
         .call(d3.axisLeft(yTemp)
             .tickSize(-ctx.card._chartWidth)
             .tickFormat(() => ""));
 
-    // Add vertical gridlines
-    chart.append("g")
-        .attr("class", "xgrid")
-        .selectAll("line")
-        .data(d3.range(N))
-        .enter().append("line")
-        .attr("x1", (i: number) => x(i))
-        .attr("x2", (i: number) => x(i))
-        .attr("y1", 0)
-        .attr("y2", ctx.card._chartHeight)
+    // Vertical gridlines
+    const cols = group("xgrid").selectAll("line").data(d3.range(N));
+    cols.exit().remove();
+    cols.enter().append("line")
+        .attr("x1", (i: number) => x(i)).attr("x2", (i: number) => x(i))
+        .attr("y1", 0).attr("y2", ctx.card._chartHeight)
         .attr("stroke", "currentColor")
         .attr("stroke-width", 1);
+    cols.attr("x1", (i: number) => x(i)).attr("x2", (i: number) => x(i))
+        .attr("y2", ctx.card._chartHeight);
 }
 
  /**
@@ -394,39 +409,35 @@ export function drawDateLabels(ctx: ChartCtx,
     chartWidth: number,
     dateLabelY: number
 ) {
-if (!ctx.card.focussed) {
-        svg.selectAll(".top-date-label")
-            .data(dayStarts)
-            .enter()
-            .append("text")
-            .attr("class", "top-date-label")
-            .attr("x", (d: number, i: number) => {
-                // Ensure last label does not go outside chart area
-                const rawX = margin.left + x(d);
-                if (i === dayStarts.length - 1) {
-                    // Cap to chart right edge minus a small margin
-                    return Math.min(rawX, margin.left + chartWidth - 80);
-                }
-                return rawX;
-            })
-            .attr("y", dateLabelY)
-            .attr("text-anchor", "start")
-            .attr("opacity", (d: number, i: number) => {
-                // Check if there's enough space for this label
-                if (i === dayStarts.length - 1) return 1; // Always show the last day
-
-                const thisLabelPos = margin.left + x(d);
-                const nextLabelPos = margin.left + x(dayStarts[i + 1]);
-                const minSpaceNeeded = 100; // Minimum pixels needed between labels
-
-                // If not enough space between this and next label, hide this one
-                return nextLabelPos - thisLabelPos < minSpaceNeeded ? 0 : 1;
-            })
-            .text((d: number) => {
-                const dt = time[d];
-                // Use HA locale for date formatting
-                const haLocale = ctx.card.getHaLocale();
-                return dt.toLocaleDateString(haLocale, {weekday: "short", day: "2-digit", month: "short"});
-            });
+    // Keyed by the day's timestamp; focussed mode has no date row, which is an empty join.
+    const rows = ctx.card.focussed ? [] : dayStarts;
+    const xOf = (d: number, i: number) => {
+        const rawX = margin.left + x(d);
+        // Ensure the last label does not go outside the chart area
+        return i === dayStarts.length - 1 ? Math.min(rawX, margin.left + chartWidth - 80) : rawX;
+    };
+    const opacityOf = (d: number, i: number) => {
+        if (i === dayStarts.length - 1) return 1; // Always show the last day
+        // Hide a label that has less than 100px before the next one
+        return margin.left + x(dayStarts[i + 1]) - (margin.left + x(d)) < 100 ? 0 : 1;
+    };
+    const sel = svg.selectAll("text.top-date-label").data(rows, (d: number) => time[d].getTime());
+    sel.exit().remove();
+    const entering = sel.enter().append("text")
+        .attr("class", "top-date-label")
+        .attr("x", xOf)
+        .attr("y", dateLabelY)
+        .attr("text-anchor", "start")
+        .attr("opacity", opacityOf);
+    const all = entering.merge(sel);
+    // Use HA locale for date formatting
+    const haLocale = ctx.card.getHaLocale();
+    all.text((d: number) => time[d].toLocaleDateString(haLocale, {weekday: "short", day: "2-digit", month: "short"}));
+    sel.attr("y", dateLabelY);
+    if (ctx.animating) {
+        sel.transition().duration(ANIMATION_MS).attr("x", xOf).attr("opacity", opacityOf);
+    } else {
+        sel.attr("x", xOf).attr("opacity", opacityOf);
     }
+    all.order();
 }

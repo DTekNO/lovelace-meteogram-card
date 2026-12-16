@@ -19,6 +19,17 @@ if (typeof window !== "undefined") {
 
 export { ANIMATION_MS } from "./bands/shared";
 
+/**
+ * The viewer's operating-system setting for less motion. Read at each draw rather than
+ * once, so changing it while the page is open takes effect on the next update. With it
+ * on, every change is placed outright: the data still updates, nothing slides or grows.
+ */
+export function prefersReducedMotion(): boolean {
+    return typeof window !== "undefined"
+        && typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export class MeteogramChart implements ChartCtx {
     readonly card: any;
     constructor(cardInstance: any) {
@@ -57,6 +68,7 @@ export class MeteogramChart implements ChartCtx {
      */
     get animating(): boolean {
         return !!this.card.animateChanges
+            && !prefersReducedMotion()
             && !this.card._chartResized
             && !this.card._remountDraw;
     }

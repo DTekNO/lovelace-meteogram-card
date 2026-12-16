@@ -218,6 +218,65 @@ console.log(`  icons: ${icons.count} boxes, sample kept ${icons.kept}, `
 const iconsOk = icons.kept && icons.hourUnchanged && icons.moved
   && icons.frames > 5 && icons.maxDivs <= 1;
 
+// Axes, grid, date and hour labels, legends: the elements persist across a redraw and
+// none accumulate. Counts are compared before and after ten redraws.
+await page.click("#reset"); await page.waitForTimeout(1500);
+const axes = await page.evaluate(async () => {
+  const root = () => document.querySelector("meteogram-card").shadowRoot;
+  const q = (sel) => root().querySelectorAll(sel).length;
+  const snap = () => ({
+    tic: q("line.day-tic"), xgrid: q(".xgrid line"), outline: q(".layer-outline line"),
+    axis: q("g.temperature-axis"), grid: q("g.grid"), xg: q("g.xgrid"),
+    date: q("text.top-date-label"), hour: q("text.bottom-hour-label"),
+    legend: q("text.legend"),
+  });
+  const settle = async () => {
+    document.getElementById("reset").click();
+    await new Promise(x => setTimeout(x, 1500));
+  };
+  await settle();
+  const before = snap();
+  const hourSample = root().querySelector("text.bottom-hour-label");
+  const dateSample = root().querySelector("text.top-date-label");
+  const legendSample = root().querySelector("text.legend");
+  for (let i = 0; i < 10; i++) {
+    document.getElementById("step").click();
+    await new Promise(x => setTimeout(x, 300));
+  }
+  await settle();
+  return { before, after: snap(),
+    // The window slides, so a sample hour may have left; the legend and axis never do.
+    legendKept: legendSample?.isConnected === true,
+    sampleNodes: !!hourSample && !!dateSample };
+});
+// The number of days in view can differ by one between the two (the window start moves
+// with the clock), so the day counts are compared with each other, not with "before".
+const stable = (x) => x.tic === x.date && x.tic <= 5 && x.hour === x.xgrid;
+const axesOk = stable(axes.before) && stable(axes.after)
+  && axes.before.hour === axes.after.hour && axes.before.legend === axes.after.legend
+  && axes.legendKept && axes.before.legend >= 1 && axes.before.axis === 1
+  && axes.before.grid === 1 && axes.before.xg === 1 && axes.before.outline === 4;
+console.log("  axes/labels/legends:", JSON.stringify(axes.before), "->", JSON.stringify(axes.after),
+  axesOk ? "(stable)" : "(CHANGED)", "legend kept", axes.legendKept);
+
+// prefers-reduced-motion: with it on, a step places everything outright, so the rain bar
+// passes through no intermediate heights even though `animate` is on.
+await page.emulateMedia({ reducedMotion: "reduce" });
+const reduced = await page.evaluate(async () => {
+  const r = document.querySelector("meteogram-card").shadowRoot;
+  document.getElementById("step").click();
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    await new Promise(x => requestAnimationFrame(x));
+    const h = r.querySelectorAll(".rain-max-bar")[3]?.getAttribute("height");
+    if (h) seen.add(h);
+  }
+  return seen.size;
+});
+await page.emulateMedia({ reducedMotion: "no-preference" });
+console.log("  distinct heights with reduced motion:", reduced);
+const reducedOk = reduced <= 2;  // old value and new value, nothing between (animated: ~30)
+
 console.log("  page errors:", errors.length ? errors.join("; ") : "none");
 await browser.close(); server.close();
 
@@ -225,7 +284,7 @@ const ok = JSON.stringify(a) === JSON.stringify(b)
     && identity.same && identity.present && frames > 5
     && slide.kept && slide.hourUnchanged
     && temp.same && temp.moved && temp.frames > 5 && temp.count === 1 && temp.defs === 1
-    && pathsOk && windOk && iconsOk
+    && pathsOk && windOk && iconsOk && axesOk && reducedOk
     && errors.length === 0;
-console.log(ok ? "\n9/9 passed" : "\nFAILED");
+console.log(ok ? "\n11/11 passed" : "\nFAILED");
 process.exit(ok ? 0 : 1);

@@ -3979,8 +3979,8 @@ export class MeteogramCard extends LitElement {
       this._chartRenderer = new MeteogramChart(this);
     }
     this._chartRenderer.drawChartGrid(
-      this._layer(svg, "grid-axis"),
-      this._layer(chart, "grid"),
+      this._layer(svg, "grid-axis", false),
+      this._layer(chart, "grid", false),
       d3,
       x,
       yTemp,
@@ -3991,7 +3991,7 @@ export class MeteogramCard extends LitElement {
       // two marks for one instant, and they would sit on top of each other.
       sunStripEnabled ? 0 : 12
     );
-    this._chartRenderer.drawGridOutline(this._layer(chart, "outline"));
+    this._chartRenderer.drawGridOutline(this._layer(chart, "outline", false));
 
     // Draw date labels at top
     if (
@@ -3999,7 +3999,7 @@ export class MeteogramCard extends LitElement {
       typeof this._chartRenderer.drawDateLabels === "function"
     ) {
       this._chartRenderer.drawDateLabels(
-        this._layer(svg, "date-labels"),
+        this._layer(svg, "date-labels", false),
         time,
         dayStarts,
         margin,
@@ -4033,7 +4033,7 @@ export class MeteogramCard extends LitElement {
 
     // Draw bottom hour labels using helper
     this._chartRenderer.drawBottomHourLabels(
-      this._layer(svg, "hour-labels"),
+      this._layer(svg, "hour-labels", false),
       data.time,
       margin,
       x,
