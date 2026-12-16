@@ -570,9 +570,9 @@ Fresh forecast data retrieved from service
 - `WebSocket` (HA connection) - Weather subscriptions
 
 **Supported Browsers:**
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
+- Chrome/Edge 111+
+- Firefox 121+
+- Safari 16.4+ (raised from 14 in 2026.12; allows `:has()`, container queries, `color-mix()`, ES2022)
 - Home Assistant iOS/Android apps
 
 ## Performance Considerations
