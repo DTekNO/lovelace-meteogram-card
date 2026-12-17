@@ -19,11 +19,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - One type scale: `--meteogram-label-font-size` is the base, smaller labels are 85 % of it.
-- No legend row (the readout names the series); date labels and plot sit closer together,
-  so the plot is taller. `display_mode: full` and `core` now look the same.
+- Date labels and plot sit closer together, so the plot is taller.
+- **Wind pointers are coloured by the forecast gust:** below 8 m/s the base colour, then amber
+  (8), red (14) and purple (20.8 m/s) of the stronger of speed and gust. New variables
+  `--meteogram-wind-gust-1-color` … `-3-color`; the dark base colour is lighter.
+- **Rain in folded 3 h / 6 h slots is a mean rate (mm/h)**, not a total, so every bar is on the
+  same scale and unit at every time resolution. The readout says "mm/h" and, for a folded slot,
+  what it adds up to ("1 mm/h, 6 mm in 6 h").
+- **`display_mode: full` has a legend row again** (a reduced one: series names, units, the wind
+  colour key); `core` stays lean.
+
+### Added
+
+- **Pressure trend in the readout:** the pressure row gives the change over 3 hours with an
+  arrow and "falling / steady / rising" (1.6 hPa in 3 h is the conventional call), next to the
+  trend strip under the plot.
 
 ### Removed
 
+- **The pressure curve and the `show_pressure` option** (and `--meteogram-pressure-line-color`).
+  The trend strip and the readout's pressure trend replace it. A configuration that still has
+  `show_pressure` is accepted and the key is ignored, with no warning or error.
 - The legend and value-axis drawing code. `--meteogram-legend-font-size` and
   `--meteogram-tick-font-size` are accepted and ignored.
 

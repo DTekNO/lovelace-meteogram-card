@@ -1,3 +1,43 @@
+# Meteogram Card 2026.12.0-beta.1 (draft)
+<!--
+Release-notes recipe (kept here so each release reads the same):
+  1. Copy the newest section of CHANGELOG.md below this heading, verbatim.
+     Entries are headlines: a bold lead-in, then a sentence or two on what changed.
+     The reasoning belongs in the commit message, not here.
+  2. Update the compare link.
+  3. Keep the "About" pitch short and current — add a bullet only when a release
+     adds a capability users would choose the card for. The README stays the
+     reference; this is the shop window.
+Paste the whole file (minus this comment) as the GitHub release body.
+-->
+
+> A large visual change, released as a beta so HACS users can opt in.
+
+### Changed
+
+- **A leaner chart:** no frame, grid or value axes; temperatures are written on the curve; a
+  triangular wind pointer replaces the barbs; one type scale; the readout (hover, tap or arrow keys)
+  names every value.
+- **Wind pointers are coloured by the forecast gust** (amber from 8 m/s, red from 14, purple
+  from 20.8). The colours are theme variables, `--meteogram-wind-gust-1-color` … `-3-color`.
+- **Rain is a rate (mm/h) at every time resolution**, so 1 h, 3 h and 6 h bars compare directly.
+- **Longer forecasts fold to 3-hourly and 6-hourly slots automatically** (`resolution` option).
+- **`display_mode: full` has a small legend row** (units and the wind colour key); `core` is the lean chart.
+
+### Added
+
+- Point readout, keyboard access, a generated chart summary for screen readers, larger touch
+  targets, darker light-theme colours for contrast, and a pressure trend (strip plus the change
+  over 3 hours in the readout).
+
+### Removed
+
+- **The pressure curve and the `show_pressure` option.** If your card still has
+  `show_pressure`, nothing breaks: the key is ignored. The pressure trend strip and readout
+  value take its place; `--meteogram-pressure-line-color` no longer does anything.
+
+---
+
 # Meteogram Card 2026.11.2
 <!--
 Release-notes recipe (kept here so each release reads the same):

@@ -75,9 +75,9 @@ Multiple entities can be cached and retrieved independently.
 - `meteogram-rain-label-color`
 - `meteogram-rain-max-label-color`
 - ...and more (see [doc/STYLES.md](doc/STYLES.md) for the full list)
-  Displays wind speed, direction, and gusts using professional-style wind barbs with pennants.
+  A triangular pointer per slot, its tip towards where the wind blows to, in three sizes by speed (a ring when calm), with the speed in bold underneath and the gust as a lighter second number. The **pointer is coloured by the forecast gust**: the stronger of speed and gust decides the step — below 8 m/s the base colour (blue), from 8 m/s amber (fresh breeze), from 14 m/s red (near gale), from 20.8 m/s purple (storm). All steps keep at least 4.5:1 contrast in the light and 3.7:1 in the dark default theme, and the number always carries the value, so colour is never the only signal. Change the colours with `--meteogram-wind-gust-1-color` … `-3-color` (see [doc/THEMING.md](doc/THEMING.md)).
 - **Barometric Pressure**  
-  A thin strip under the plot shows where pressure is falling (warm) or rising (cool) and how fast; a stronger colour means a faster change, a lightening toward the end means it is slowing. The curve itself is optional (`show_pressure: true`) and has no axis.
+  A thin strip under the plot shows where pressure is falling (warm) or rising (cool) and how fast; a stronger colour means a faster change, a lightening toward the end means it is slowing. Hover, tap or use the arrow keys on an hour and the readout adds the pressure and its change over 3 hours, for example "1003 hPa, ↓ −2 hPa/3 h (falling)" (falling or rising from 1.6 hPa in 3 h, the conventional call). There is no pressure curve: the old `show_pressure` option was removed and a configuration that still has it is accepted and ignored.
 
 ### Customizable Options
   Configure various display options like cloud cover, pressure, weather icons, wind, and rain.
@@ -117,7 +117,6 @@ Below are the main configuration options for the Meteogram Card:
 | altitude            | number   | HA's default    | Altitude in metres. **Recommended** — met.no uses it to place the forecast vertically.             |
 | entity_id           | string   | none            | Weather entity to use as data source                                                              |
 | show_cloud_cover    | boolean  | true            | Show/hide cloud cover visualization                                                               |
-| show_pressure       | boolean  | false           | Also draw the pressure curve (no axis). The trend strip under the plot is always shown when the forecast has pressure. |
 | show_precipitation  | boolean  | true            | Show/hide precipitation visualization                                             |
 | show_weather_icons  | boolean  | true            | Show/hide weather icons                                                                           |
 | show_wind           | boolean  | true            | Show/hide wind barbs section                                                                      |
@@ -126,7 +125,7 @@ Below are the main configuration options for the Meteogram Card:
 | dense_weather_icons | boolean  | true            | Show weather icons every hour (true) or every 2 hours (false)                                     |
 | animate             | boolean  | true            | Move the chart to its new shape when the forecast updates, instead of redrawing it (not on resize) |
 | meteogram_hours     | string or number | "48h"   | Hours to display: preset strings (`"8h"`, `"12h"`, `"24h"`, `"48h"`, `"max"`), or any number (e.g., `120` for 120 hours) |
-| resolution          | string           | `auto`  | Time resolution of the plotted slots: `auto` (hourly up to 72 h of span, every 3 hours up to 168 h, every 6 hours beyond), `hourly` or `6h`. Folded slots show mean temperature, cloud cover, pressure and wind speed, the highest gust, the speed-weighted mean direction, the **total** rain over the slot and the most severe weather symbol. Slots are placed by time, so a 6-hour slot is six times as wide as an hourly one. Reads the series the card already has; no extra request. |
+| resolution          | string           | `auto`  | Time resolution of the plotted slots: `auto` (hourly up to 72 h of span, every 3 hours up to 168 h, every 6 hours beyond), `hourly` or `6h`. Folded slots show mean temperature, cloud cover, pressure and wind speed, the highest gust, the speed-weighted mean direction, the mean rain **rate (mm/h)** over the slot (so 1 h, 3 h and 6 h bars share one scale and compare directly; the readout also gives the slot's total) and the most severe weather symbol. Slots are placed by time, so a 6-hour slot is six times as wide as an hourly one. Reads the series the card already has; no extra request. |
 | aspect_ratio        | string   | "16:9"          | Aspect ratio for the chart (e.g., "16:9", "4:3"). Only applies in panel/grid layout modes.      |
 | layout_mode         | string   | "sections"      | Layout mode for the card: "sections", "panel", or "grid"                                        |
 | diagnostics         | boolean  | false           | Show diagnostics/status panel (for troubleshooting)                                               |
@@ -140,8 +139,9 @@ Below are the main configuration options for the Meteogram Card:
   row and the value axes are gone (the point readout names each series). They are accepted
   and ignored. `meteogram-label-font-size` is now the one base size; the smaller labels
   (temperature values, wind gusts) are 85 % of it.
-- `display_mode: "full"` and `"core"` now look the same, since the only thing that told them
-  apart was the legend row.
+- `display_mode: "full"` adds a one-line legend row under the hour labels (series names, the
+  units the chart does not print — rain in mm/h, wind in your unit — and the wind pointer's gust colour key).
+  `"core"` is the lean chart without it; `"focussed"` is the chart alone.
 
 - `show_precipitation` replaces the older `show_rain`. `show_rain` is no longer read: a
   configuration still carrying it is accepted without complaint and simply has no effect,
@@ -221,7 +221,6 @@ latitude: 51.5074
 longitude: -0.1278
 entity_id: weather.home
 show_cloud_cover: true
-show_pressure: true
 show_precipitation: true
 show_weather_icons: true
 show_wind: true
@@ -370,17 +369,17 @@ column.
 | `rainMin` | lower edge of the precipitation range | `precipitation_min` | bars are drawn without an uncertainty range |
 | `rainMax` | upper edge of the precipitation range | `precipitation_max` | as above |
 | `cloudCover` | the cloud band across the top | `cloud_coverage` | no cloud band |
-| `pressure` | the pressure curve and its right-hand axis | `pressure` | no pressure curve, even with `show_pressure: true` |
+| `pressure` | the pressure trend strip and the readout's pressure row | `pressure` | no trend strip, no pressure row |
 | `windSpeed` | wind barbs | `wind_speed` | no wind band |
 | `windDirection` | which way each barb points | `wind_bearing` | no wind band — direction is required as well as speed |
-| `windGust` | the gust feathers on a barb | `wind_gust` or `wind_gust_speed` | barbs are drawn without gust feathers |
+| `windGust` | the gust number and the pointer's gust colour | `wind_gust` or `wind_gust_speed` | pointers are coloured by the sustained speed only |
 | `symbolCode` | the weather icons | `condition` | no icons |
 
 Two things worth knowing:
 
-- **Turning a feature on cannot conjure data.** `show_pressure: true` with an entity that
-  publishes no pressure leaves the pressure curve out; the option controls whether the
-  card *may* draw it, not whether it can.
+- **Turning a feature on cannot conjure data.** `show_wind: true` with an entity that
+  publishes no wind leaves the wind band out; the option controls whether the card *may*
+  draw it, not whether it can.
 - **`rainMin` and `rainMax` are absent for most people.** Most weather integrations
   publish a single precipitation figure, and met.no only supplies the range inside the
   Nordic area. Seeing them listed as missing is normal and costs you only the range
@@ -421,7 +420,6 @@ The following are the default configuration properties for the Meteogram Card (a
 | latitude             | undefined    |
 | longitude            | undefined    |
 | showCloudCover       | true         |
-| showPressure         | true         |
 | showRain             | true         |
 | showWeatherIcons     | true         |
 | showWind             | true         |
