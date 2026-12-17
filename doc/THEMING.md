@@ -41,7 +41,7 @@ Default light / dark. A variable with one value uses it in both.
 | `--meteogram-rain-range-color` | lighter min–max rain range (old name `--meteogram-rain-max-bar-color` still works) | #7fdbff | same |
 | `--meteogram-rain-bar-radius` | rain bar corner radius, px | 3 | same |
 | `--meteogram-rain-label-color` | rain amount text | #0058a3 | #a3d8ff |
-| `--meteogram-wind-barb-color` | wind pointers | #1976d2 | same |
+| `--meteogram-wind-barb-color` | wind pointers below 8 m/s (gust step 0) | #1976d2 | #64b5f6 |
 | `--meteogram-wind-gust-1-color` | pointer when the stronger of speed and gust is 8 m/s or more (fresh breeze) | #a65f00 | #ffb300 |
 | `--meteogram-wind-gust-2-color` | 14 m/s or more (near gale) | #c62828 | #ff7043 |
 | `--meteogram-wind-gust-3-color` | 20.8 m/s or more (storm) | #6a1b9a | #e040fb |

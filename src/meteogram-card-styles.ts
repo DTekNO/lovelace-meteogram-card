@@ -139,6 +139,8 @@ export const meteogramCardStyles = css`
     /* Gust colour steps (doc/THEMING.md): below 8 m/s the base colour above, then amber,
        red, purple from 8, 14 and 20.8 m/s of the stronger of speed and gust. All pass 3:1
        on the card background; the numbers under the pointer carry the value as well. */
+    :host([dark]) .wind-pointer { fill: var(--meteogram-wind-barb-color, #64b5f6); }
+    :host([dark]) .wind-pointer-calm { stroke: var(--meteogram-wind-barb-color, #64b5f6); }
     .wind-pointer.gust-1 { fill: var(--meteogram-wind-gust-1-color, #a65f00); }
     .wind-pointer.gust-2 { fill: var(--meteogram-wind-gust-2-color, #c62828); }
     .wind-pointer.gust-3 { fill: var(--meteogram-wind-gust-3-color, #6a1b9a); }

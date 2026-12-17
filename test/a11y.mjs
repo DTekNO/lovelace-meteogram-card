@@ -44,9 +44,17 @@ for (const dark of [false, true]) {
   await page.evaluate((dark) => {
     document.body.style.background = dark ? "#1c1c1c" : "#fff";
     const c = document.querySelector("meteogram-card");
-    if (dark) { c.setAttribute("dark", ""); c.style.background = "#1c1c1c"; }
+    // The card reads dark mode from hass.themes.darkMode (not from an attribute), exactly as
+    // Home Assistant sets it; the theme's own variables are set the way a dark theme would.
+    c.hass = { ...c.hass, themes: { ...(c.hass?.themes ?? {}), darkMode: dark } };
+    c.style.setProperty("--card-background-color", dark ? "#1c1c1c" : "#fff");
+    c.style.setProperty("--primary-text-color", dark ? "#e1e1e1" : "#212121");
+    c.style.setProperty("--secondary-text-color", dark ? "#9b9b9b" : "#727272");
+    c.style.background = dark ? "#1c1c1c" : "#fff";
   }, dark);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1500);
+  const isDark = await page.evaluate(() => document.querySelector("meteogram-card").hasAttribute("dark"));
+  check(isDark === dark, `${name}: the card really renders in ${name} mode (host has dark=${dark})`);
 
   // The chart's own name and description.
   const info = await page.evaluate(() => {
