@@ -52,7 +52,7 @@ const measure = (mode, w, h, resizeTo = null) =>
     const el = document.createElement("meteogram-card");
     el.hass = base.hass;
     el.setConfig({ latitude: 58.4314, longitude: 8.8255, display_mode: mode,
-      meteogram_hours: "48h", show_pressure: true, show_wind: true, show_sun: true,
+      meteogram_hours: "48h", show_wind: true, show_sun: true,
       show_precipitation: true, show_cloud_cover: true, show_weather_icons: true });
     host.appendChild(el);
     await new Promise((r) => setTimeout(r, 1800));
@@ -110,7 +110,7 @@ const widthOnly = await page.evaluate(async () => {
   const el = document.createElement("meteogram-card");
   el.hass = base.hass;
   el.setConfig({ latitude: 58.4314, longitude: 8.8255, display_mode: "core",
-    meteogram_hours: "48h", show_pressure: true, show_wind: true, show_sun: true,
+    meteogram_hours: "48h", show_wind: true, show_sun: true,
     show_precipitation: true, show_cloud_cover: true, show_weather_icons: true });
   host.appendChild(el);
   await new Promise((r) => setTimeout(r, 1800));
@@ -144,7 +144,7 @@ const ratio = await page.evaluate(async () => {
   const el = document.createElement("meteogram-card");
   el.hass = base.hass;
   el.setConfig({ latitude: 58.4314, longitude: 8.8255, display_mode: "core",
-    aspect_ratio: "16:9", meteogram_hours: "48h", show_pressure: true, show_wind: true,
+    aspect_ratio: "16:9", meteogram_hours: "48h", show_wind: true,
     show_sun: true, show_precipitation: true, show_cloud_cover: true,
     show_weather_icons: true });
   host.appendChild(el);
@@ -178,7 +178,7 @@ const switched = await page.evaluate(async () => {
   const el = document.createElement("meteogram-card");
   el.hass = base.hass;
   const cfg = (mode) => ({ latitude: 58.4314, longitude: 8.8255, display_mode: mode,
-    meteogram_hours: "48h", show_pressure: true, show_wind: true, show_sun: true,
+    meteogram_hours: "48h", show_wind: true, show_sun: true,
     show_precipitation: true, show_cloud_cover: true, show_weather_icons: true });
   el.setConfig(cfg("core"));
   host.appendChild(el);

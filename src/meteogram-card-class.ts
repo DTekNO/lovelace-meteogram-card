@@ -19,6 +19,7 @@ import {
   mapHaConditionToMetnoSymbol,
 } from "./weather-entity";
 import { trnslt } from "./translations";
+import { legendEntries } from "./legend";
 import {
   CARD_NAME,
   METEOGRAM_CARD_STARTUP_TIME,
@@ -137,7 +138,6 @@ export class MeteogramCard extends LitElement {
     this.latitude = undefined;
     this.longitude = undefined;
     this.showCloudCover = true;
-    this.showPressure = false;
     this.showWeatherIcons = true;
     this.showWind = true;
     this.showSun = true;
@@ -207,7 +207,6 @@ export class MeteogramCard extends LitElement {
 
   // Add new configuration properties with default values
   @property({ type: Boolean }) showCloudCover = true;
-  @property({ type: Boolean }) showPressure = false;
   @property({ type: Boolean }) showWeatherIcons = true;
   @property({ type: Boolean }) showWind = true;
   @property({ type: Boolean }) showSun = true;
@@ -899,7 +898,6 @@ export class MeteogramCard extends LitElement {
     }
 
     this.showCloudCover = norm.show_cloud_cover;
-    this.showPressure = norm.show_pressure;
     this.showWeatherIcons = norm.show_weather_icons;
     this.showWind = norm.show_wind;
     this.showSun = norm.show_sun;
@@ -2197,7 +2195,7 @@ export class MeteogramCard extends LitElement {
     const signature = JSON.stringify([
       this.latitude, this.longitude, this.altitude, this.entityId,
       this.displayMode, this.focussed, this.aspectRatio, this.layoutMode,
-      this.showCloudCover, this.showPressure, this.showPrecipitation,
+      this.showCloudCover, this.showPrecipitation,
       this.showWeatherIcons, this.showWind, this.showSun, this.showTooltip,
       this.denseWeatherIcons, this.meteogramHours, this.resolution, this.animateChanges,
       // Not hass itself — that changes constantly — but the two parts of it the chart
@@ -3770,8 +3768,6 @@ export class MeteogramCard extends LitElement {
       (r): r is number => r !== null
     );
 
-    const pressureAvailable =
-      this.showPressure && this._dataAvailability.pressure;
     // windAvailable is now passed as an argument from _renderChart
     const cloudAvailable =
       this.showCloudCover && this._dataAvailability.cloudCover;
@@ -3833,6 +3829,7 @@ export class MeteogramCard extends LitElement {
     const layout = chartLayout({
       height,
       hasDateLabels: !this.focussed,   // drawDateLabels guards on the same condition
+      hasLegend: this.displayMode === "full" && !this.focussed,
       windBand: windBandHeight,
       // The entire integration. Adding a band used to mean compensating the date
       // labels, then the legends, then the plot height in three separate places.
@@ -3923,25 +3920,6 @@ export class MeteogramCard extends LitElement {
       .domain([0, Math.max(2, (d3.max([...nonNullRainMax, ...nonNullRain]) ?? 0) + 1)])
       .range([this._chartHeight, 0]); // <-- FIXED: range goes from this._chartHeight (bottom) to 0 (top)
 
-    // Pressure Y scale - we'll use the right side of the chart
-    // Only create if pressure is shown and data is available
-    let yPressure;
-    const hasPressure = this.showPressure && this._dataAvailability.pressure;
-    if (hasPressure) {
-      const validPressures = pressure.filter(
-        (p): p is number => p !== null && typeof p === "number" && !isNaN(p)
-      );
-      const pressureRange = d3.extent(validPressures) as [number, number];
-      const pressurePadding = (pressureRange[1] - pressureRange[0]) * 0.1;
-      yPressure = d3
-        .scaleLinear()
-        .domain([
-          Math.floor((pressureRange[0] - pressurePadding) / 100) * 100,
-          Math.ceil((pressureRange[1] + pressurePadding) / 100) * 100,
-        ])
-        .range([this._chartHeight, 0]);
-    }
-
     // The alternating day background used to be drawn here, one rect per calendar day
     // at opacity 0.16.  It has been invisible for a long time: the stylesheet carried
     // `.day-bg { fill: transparent !important; opacity: 0 }`, so every render built
@@ -4010,10 +3988,30 @@ export class MeteogramCard extends LitElement {
       width
     );
 
+    // Legend row: display_mode full only; core and focussed stay lean.
+    if (layout.legendY !== null) {
+      const fontPx = (parseFloat(getComputedStyle(this).getPropertyValue("--meteogram-label-font-size")) || 0.875) * 16 * 0.85;
+      this._chartRenderer.drawLegend(
+        this._layer(svg, "legend"),
+        legendEntries({
+          temperature: true,
+          rain: this.showPrecipitation && this._dataAvailability.precipitation,
+          wind: !!windAvailable,
+          cloud: !!cloudAvailable,
+          pressure: stripEnabled,
+          units: { temperature: tempUnit, precipitation: precipUnit, windSpeed: windSpeedUnit },
+          t: (key, english) => trnslt(this.hass, key, english),
+          fromMs: (ms) => convertWindSpeed(ms, "m/s", windSpeedUnit),
+        }),
+        margin.left, layout.legendY, this._chartWidth, fontPx
+      );
+    } else {
+      svg.selectAll(":scope > g.layer-legend").remove();
+    }
+
     // Draw all chart elements in order of background to foreground
     // 1. Cloud band (if enabled)
     // 2. Rain bars (if enabled)
-    // 3. Pressure line (if enabled)
     // 4. Wind band (if enabled)
     // 5. Temperature line
     // 6. Weather icons
@@ -4036,11 +4034,6 @@ export class MeteogramCard extends LitElement {
         yPrecip,
         dx
       );
-    }
-
-    // Draw pressure line
-    if (pressureAvailable && yPressure) {
-      this._chartRenderer.drawPressureLine(this._layer(chart, "pressure", false), pressure, x, yPressure);
     }
 
     // Wind band grid lines (if wind band is enabled)
@@ -4130,9 +4123,6 @@ export class MeteogramCard extends LitElement {
       },
       curves: [
         temperatureConverted.map((v) => (v === null ? null : yTemp(v))),
-        ...(yPressure && pressureAvailable
-          ? [pressureConverted.map((v) => (v === null ? null : yPressure(v)))]
-          : []),
       ],
     });
   }

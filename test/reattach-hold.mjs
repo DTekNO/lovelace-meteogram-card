@@ -91,7 +91,7 @@ const survivor = await page.evaluate(async () => {
   const el = document.createElement("meteogram-card");
   el.hass = document.querySelector("meteogram-card")?.hass ?? window.__hass;
   el.setConfig({ latitude: 58.4314, longitude: 8.8255, display_mode: "full",
-    meteogram_hours: "48h", show_wind: true, show_sun: true, show_pressure: true,
+    meteogram_hours: "48h", show_wind: true, show_sun: true,
     show_precipitation: true, show_cloud_cover: true, show_weather_icons: true });
   host.appendChild(el);
   await new Promise((r) => setTimeout(r, 2500));

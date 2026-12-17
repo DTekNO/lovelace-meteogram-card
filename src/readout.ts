@@ -7,6 +7,7 @@
  * shown as blanks or zeros.
  */
 import type { MeteogramData } from "./types";
+import { pressureTrend } from "./pressure-trend";
 
 export interface SlotRef {
   index: number;
@@ -138,9 +139,14 @@ export function describeSlot(data: MeteogramData, slot: SlotRef, o: ReadoutOptio
     const hi = data.rainMax?.[i];
     const u = o.units.precipitation;
     const d = u === "in" ? 2 : 1;
-    let value = `${fmt(rain, d)} ${u}`;
+    // Always a rate, so a 1 h, 3 h or 6 h slot reads on the same scale; a folded slot
+    // also says what it adds up to.
+    let value = `${fmt(rain, d)} ${u}/h`;
     if (isNum(lo) && isNum(hi) && lo >= 0 && lo <= hi && hi > lo) {
-      value += ` (${fmt(lo, d)}–${fmt(hi, d)} ${u})`;
+      value += ` (${fmt(lo, d)}–${fmt(hi, d)} ${u}/h)`;
+    }
+    if (slot.spanHours >= 1.5) {
+      value += `, ${fmt(rain * slot.spanHours, d)} ${u} ${L("in", "in")} ${fmt(slot.spanHours, 0)} h`;
     }
     rows.push({ key: "precipitation", label: L("precipitation", "Precipitation"), value });
   }
@@ -161,8 +167,19 @@ export function describeSlot(data: MeteogramData, slot: SlotRef, o: ReadoutOptio
   if (isNum(cc)) rows.push({ key: "cloud", label: L("cloud", "Cloud cover"), value: `${Math.round(cc)} %` });
 
   const p = data.pressure?.[i];
-  if (isNum(p)) rows.push({ key: "pressure", label: L("pressure", "Pressure"),
-    value: `${fmt(p, o.units.pressure === "inHg" ? 2 : 0)} ${o.units.pressure}` });
+  if (isNum(p)) {
+    const inHg = o.units.pressure === "inHg";
+    let value = `${fmt(p, inHg ? 2 : 0)} ${o.units.pressure}`;
+    // Compact trend: arrow and change over 3 h, with the word for the conventional calls.
+    const tr = pressureTrend(data.time, data.pressure, i, inHg ? 0.02953 : 1);
+    if (tr) {
+      const arrow = tr.dir < 0 ? "↓" : tr.dir > 0 ? "↑" : "→";
+      const word = tr.dir < 0 ? L("falling", "falling") : tr.dir > 0 ? L("rising", "rising") : L("steady", "steady");
+      const d = fmt(Math.abs(tr.delta), inHg ? 2 : 1);
+      value += `, ${arrow} ${tr.dir === 0 ? "" : (tr.delta < 0 ? "−" : "+")}${d} ${o.units.pressure}/3 h (${word})`;
+    }
+    rows.push({ key: "pressure", label: L("pressure", "Pressure"), value });
+  }
 
   if (typeof o.daylight === "boolean") {
     rows.push({ key: "sun", label: L("sun", "Sun"),

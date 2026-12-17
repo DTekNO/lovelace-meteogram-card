@@ -139,7 +139,7 @@ async function main() {
   });
   await page.evaluate(() => {
     const c = document.querySelector("meteogram-card");
-    c.setConfig({ ...(c._config ?? {}), show_pressure: false });
+    c.setConfig({ ...(c._config ?? {}), show_cloud_cover: false });
   });
   await page.waitForTimeout(1500);
   const frames = await page.evaluate(() => {
@@ -187,7 +187,7 @@ async function main() {
   // (median of 7, after warm-up; the machine running this is not slower than 3x).
   const budget = await page.evaluate(async () => {
     const card = document.querySelector("meteogram-card");
-    card.setConfig({ ...(card._config ?? {}), meteogram_hours: "240", show_wind: true, show_pressure: true });
+    card.setConfig({ ...(card._config ?? {}), meteogram_hours: "240", show_wind: true });
     await new Promise((ok) => setTimeout(ok, 1500));
     const t = [];
     for (let i = 0; i < 9; i++) {

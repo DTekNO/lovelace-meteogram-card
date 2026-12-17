@@ -31,27 +31,29 @@ describe("aggregate", () => {
     const d = series(hours);
     expect(aggregate(d, 1)).toBe(d);
   });
-  it("sums rain, averages temperature, takes the gust maximum", () => {
+  it("averages rain as a rate, averages temperature, takes the gust maximum", () => {
     const d = series(hours, (i) => ({ rain: 1, temperature: i, windGust: i }));
     const a = aggregate(d, 6);
     expect(a.time.map((t) => (+t - T0) / H)).toEqual([0, 6, 12]);
-    expect(a.rain).toEqual([6, 6, 1]);
+    expect(a.rain).toEqual([1, 1, 1]); // mm/h stays mm/h at any step
     expect(a.temperature[0]).toBeCloseTo(2.5);
     expect(a.windGust).toEqual([5, 11, 12]);
   });
-  it("counts a 6 h slot from met.no for six hours of rain", () => {
+  it("weights each part by its own length, so 1 h, 3 h and 6 h bars stay comparable", () => {
     const d = series([0, 1, 2, 3, 4, 5, 6, 12, 18], (i) => ({ rain: i >= 7 ? 0.5 : 1 })); // 0.5 = mm per hour
     const a = aggregate(d, 6);
-    expect(a.rain[0]).toBe(6);
-    expect(a.rain[1]).toBe(6); // the slot at 06 lasts six hours at 1 mm/h
+    expect(a.rain[0]).toBe(1);
+    expect(a.rain[1]).toBe(1); // the slot at 06 lasts six hours at 1 mm/h
+    const mixed = series([0, 1, 2, 3, 4, 5], (i) => ({ rain: i < 2 ? 3 : 0 }));
+    expect(aggregate(mixed, 6).rain[0]).toBe(1); // 2 h at 3 mm/h over 6 h
   });
   it("keeps the range only when every part has one", () => {
     const d = series([0, 1, 2], (i) => ({ rain: 1, rainMin: 0.5, rainMax: i === 2 ? null : 2 }));
     const a = aggregate(d, 3);
     expect(a.rainMax).toEqual([null]);
-    expect(a.rainMin).toEqual([1.5]);
+    expect(a.rainMin).toEqual([0.5]);
     const e = series([0, 1, 2], () => ({ rain: 1, rainMin: 0.5, rainMax: 2 }));
-    expect(aggregate(e, 3).rainMax).toEqual([6]);
+    expect(aggregate(e, 3).rainMax).toEqual([2]);
   });
   it("picks the most severe symbol", () => {
     const d = series([0, 1, 2], (i) => ({ symbolCode: ["clearsky_day", "heavyrainandthunder_day", "rain"][i] }));

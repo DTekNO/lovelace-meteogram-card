@@ -50,7 +50,7 @@ await page.evaluate(() => {
 
 const CFG = {
   latitude: 58.4314, longitude: 8.8255, display_mode: "full", meteogram_hours: "48h",
-  show_wind: true, show_sun: true, show_pressure: true, show_precipitation: true,
+  show_wind: true, show_sun: true, show_precipitation: true,
   show_cloud_cover: true, show_weather_icons: true, animate: true,
 };
 

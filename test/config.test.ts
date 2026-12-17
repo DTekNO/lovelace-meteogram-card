@@ -7,7 +7,7 @@ describe("normaliseConfig", () => {
     for (const c of [{}, undefined, null]) {
       const n = normaliseConfig(c as any);
       expect(n.show_cloud_cover).toBe(true);
-      expect(n.show_pressure).toBe(false);
+      expect((n as any).show_pressure).toBeUndefined();
       expect(n.display_mode).toBe(CARD_DEFAULTS.display_mode);
       expect(n.meteogram_hours).toBe(CARD_DEFAULTS.meteogram_hours);
       expect(n.resolution).toBe("auto");
@@ -83,5 +83,15 @@ describe("card integration", () => {
   it("sizes in the sections grid", () => {
     expect(GRID_OPTIONS.min_columns).toBeGreaterThan(0);
     expect(GRID_OPTIONS.max_rows).toBeGreaterThanOrEqual(GRID_OPTIONS.rows);
+  });
+});
+
+describe("legacy show_pressure", () => {
+  it("is ignored without a warning or an error", () => {
+    for (const v of [true, false, "yes"]) {
+      const n = normaliseConfig({ show_pressure: v } as any);
+      expect((n as any).show_pressure).toBeUndefined();
+      expect(n.warnings).toEqual([]);
+    }
   });
 });

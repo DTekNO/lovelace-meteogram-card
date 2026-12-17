@@ -58,10 +58,10 @@ const built = await page.evaluate(async () => {
     return { el, host };
   };
   window.__a = await make({ latitude: 58.4314, longitude: 8.8255, display_mode: "full",
-    meteogram_hours: "48h", show_wind: true, show_sun: true, show_pressure: true,
+    meteogram_hours: "48h", show_wind: true, show_sun: true,
     show_precipitation: true, show_cloud_cover: true, show_weather_icons: true }, 900, 460);
   window.__b = await make({ latitude: 60.39, longitude: 5.32, display_mode: "core",
-    meteogram_hours: "24h", show_wind: false, show_sun: true, show_pressure: false,
+    meteogram_hours: "24h", show_wind: false, show_sun: true,
     show_precipitation: true, show_cloud_cover: false, show_weather_icons: true }, 620, 320);
   await new Promise((r) => setTimeout(r, 3000));
   const read = (o) => {
@@ -70,7 +70,7 @@ const built = await page.evaluate(async () => {
       h: Number(svg?.getAttribute("height")), nodes: svg?.querySelectorAll("*").length ?? 0,
       lat: o.el.latitude, mode: o.el.displayMode,
       wind: !!svg?.querySelector(".wind-pointer, .wind-band, [class*=wind]"),
-      pressure: !!svg?.querySelector(".pressure-line") };
+      pointers: svg?.querySelectorAll(".wind-pointer, .wind-pointer-calm").length ?? 0 };
   };
   return { a: read(window.__a), b: read(window.__b) };
 });
@@ -84,9 +84,9 @@ check(built.a.w !== built.b.w || built.a.h !== built.b.h,
   `${built.a.w}×${built.a.h} vs ${built.b.w}×${built.b.h}`);
 // The handover cache is keyed on every display option, so a differently configured
 // neighbour must never be handed this one's chart.
-check(built.a.pressure && !built.b.pressure,
-  "settings do not leak between them (pressure on in one, off in the other)",
-  `a=${built.a.pressure} b=${built.b.pressure}`);
+check(built.a.pointers > 0 && built.b.pointers === 0,
+  "settings do not leak between them (wind on in one, off in the other)",
+  `a=${built.a.pointers} b=${built.b.pointers}`);
 
 // ── changing one must not redraw the other ───────────────────────────────────
 const cross = await page.evaluate(async () => {

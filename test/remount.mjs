@@ -54,7 +54,7 @@ const after = await page.evaluate(async () => {
   const cfg = {
     latitude: 58.4314, longitude: 8.8255, title: "Changing data",
     display_mode: "full", meteogram_hours: "48",
-    show_wind: true, show_sun: true, show_pressure: true,
+    show_wind: true, show_sun: true,
     show_precipitation: true, show_cloud_cover: true, show_weather_icons: true,
     animate: true,
   };
@@ -102,7 +102,7 @@ const paced = await page.evaluate(async () => {
   const old = document.querySelector("meteogram-card");
   const cfg = {
     latitude: 58.4314, longitude: 8.8255, display_mode: "full", meteogram_hours: "48",
-    show_wind: true, show_sun: true, show_pressure: true, show_precipitation: true,
+    show_wind: true, show_sun: true, show_precipitation: true,
     show_cloud_cover: true, show_weather_icons: true, animate: true,
   };
   const hass = old.hass; const host = old.parentElement;
@@ -150,7 +150,7 @@ for (let i = 0; i < 3; i++) {
     const old = document.querySelector("meteogram-card");
     const cfg = {
       latitude: 58.4314, longitude: 8.8255, display_mode: "full", meteogram_hours: "48",
-      show_wind: true, show_sun: true, show_pressure: true, show_precipitation: true,
+      show_wind: true, show_sun: true, show_precipitation: true,
       show_cloud_cover: true, show_weather_icons: true, animate: true,
     };
     const hass = old.hass, host = old.parentElement;

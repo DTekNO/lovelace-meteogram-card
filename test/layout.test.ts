@@ -8,12 +8,21 @@ import { chartLayout } from "../src/layout";
 const WIND = 45;
 
 describe("the vertical stack", () => {
-  it("date labels above the plot (full and core look the same now)", () => {
+  it("date labels above the plot", () => {
     const l = chartLayout({ height: 307, hasDateLabels: true, windBand: WIND });
     expect(l.marginTop).toBe(44);
     expect(l.dateLabelY).toBe(20);
     expect(l.hourLabelY).toBe(302);
     expect(l.plotHeight).toBe(199);
+  });
+
+  it("full reserves a legend row under the hour labels, core does not", () => {
+    const core = chartLayout({ height: 307, hasDateLabels: true, windBand: WIND });
+    const full = chartLayout({ height: 307, hasDateLabels: true, hasLegend: true, windBand: WIND });
+    expect(core.legendY).toBeNull();
+    expect(full.legendY).toBe(full.hourLabelY + 17);
+    expect(full.plotHeight).toBe(core.plotHeight - 18);
+    expect(full.slack).toBe(core.slack);
   });
 
   it("focussed: nothing above the plot", () => {

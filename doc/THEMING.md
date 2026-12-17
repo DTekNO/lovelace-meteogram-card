@@ -42,8 +42,10 @@ Default light / dark. A variable with one value uses it in both.
 | `--meteogram-rain-bar-radius` | rain bar corner radius, px | 3 | same |
 | `--meteogram-rain-label-color` | rain amount text | #0058a3 | #a3d8ff |
 | `--meteogram-wind-barb-color` | wind pointers | #1976d2 | same |
+| `--meteogram-wind-gust-1-color` | pointer when the stronger of speed and gust is 8 m/s or more (fresh breeze) | #a65f00 | #ffb300 |
+| `--meteogram-wind-gust-2-color` | 14 m/s or more (near gale) | #c62828 | #ff7043 |
+| `--meteogram-wind-gust-3-color` | 20.8 m/s or more (storm) | #6a1b9a | #e040fb |
 | `--meteogram-cloud-color` | cloud cover band | #b0bec5 | #eceff1 |
-| `--meteogram-pressure-line-color` | optional pressure curve | blue | #90caf9 |
 | `--meteogram-pressure-rise-color` / `-fall-color` | pressure trend strip | #1565c0 / #d84315 | #64b5f6 / #ff8a65 |
 | `--meteogram-timescale-color` | hour labels | #946200 | #ffd54f |
 | `--meteogram-grid-color` | midnight lines | #b8c4d9 | #444 |

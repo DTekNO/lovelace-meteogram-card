@@ -31,7 +31,7 @@ export function bandOf(ratePerDay: number): PressureBand {
 }
 
 /** Linear interpolation of the series at time t (ms); clamps to the ends. */
-function at(t: number[], p: (number | null)[], ms: number): number | null {
+export function at(t: number[], p: (number | null)[], ms: number): number | null {
   const n = t.length;
   if (!n) return null;
   if (ms <= t[0]) return p[0];
@@ -116,4 +116,34 @@ export function pressureRuns(time: Date[], pressure: (number | null)[]): Pressur
       taper: s.c === 0 ? 1 : Math.max(0, Math.min(1, end / pk)),
     };
   });
+}
+
+/** Window of the compact trend figure, in hours. */
+export const TREND_HOURS = 3;
+/** Conventional "rising / falling" call: 1.6 hPa in 3 h. Scaled by the unit's size below. */
+const TREND_LIMIT_HPA = 1.6;
+
+export interface PressureTrend {
+  /** Change over the window, in the series' own unit. */
+  delta: number;
+  dir: -1 | 0 | 1;
+}
+
+/**
+ * Change of pressure over the three hours up to slot `i` (the three hours after it for
+ * the first slots, which have no past). Values are interpolated in time, so it means
+ * the same on 1 h and 6 h slots. `unitPerHpa` is 1 for hPa and 0.02953 for inHg.
+ * Null when the series has no value at both ends of the window.
+ */
+export function pressureTrend(time: Date[], pressure: (number | null)[], i: number, unitPerHpa = 1): PressureTrend | null {
+  const t = time.map((d) => d.getTime());
+  if (i < 0 || i >= t.length || pressure[i] === null || pressure[i] === undefined) return null;
+  const w = TREND_HOURS * 3600e3;
+  const past = t[i] - w >= t[0];
+  const a = at(t, pressure, past ? t[i] - w : t[i]);
+  const b = at(t, pressure, past ? t[i] : t[i] + w);
+  if (a === null || b === null || (!past && t[i] + w > t[t.length - 1])) return null;
+  const delta = b - a;
+  const lim = TREND_LIMIT_HPA * unitPerHpa;
+  return { delta, dir: delta <= -lim ? -1 : delta >= lim ? 1 : 0 };
 }

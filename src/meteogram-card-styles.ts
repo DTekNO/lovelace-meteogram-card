@@ -90,16 +90,6 @@ export const meteogramCardStyles = css`
         fill: none;
     }
     
-    .pressure-line {
-        /* Uses theme variable, fallback is blue for debug */
-        stroke: var(--meteogram-pressure-line-color, blue);
-        stroke-width: 4;
-        stroke-dasharray: 3, 3;
-        fill: none;
-    }
-    :host([dark]) .pressure-line {
-        stroke: var(--meteogram-pressure-line-color, #90caf9);
-    }
 
     /* Phase 7.2: light-theme defaults are darkened where they fell under 3:1 (graphics)
        or 4.5:1 (text) against a white card; the dark-theme defaults already pass. */
@@ -146,6 +136,21 @@ export const meteogramCardStyles = css`
         stroke: var(--meteogram-wind-barb-color, #1976d2);
         stroke-width: 1.5;
     }
+    /* Gust colour steps (doc/THEMING.md): below 8 m/s the base colour above, then amber,
+       red, purple from 8, 14 and 20.8 m/s of the stronger of speed and gust. All pass 3:1
+       on the card background; the numbers under the pointer carry the value as well. */
+    .wind-pointer.gust-1 { fill: var(--meteogram-wind-gust-1-color, #a65f00); }
+    .wind-pointer.gust-2 { fill: var(--meteogram-wind-gust-2-color, #c62828); }
+    .wind-pointer.gust-3 { fill: var(--meteogram-wind-gust-3-color, #6a1b9a); }
+    .wind-pointer-calm.gust-1 { stroke: var(--meteogram-wind-gust-1-color, #a65f00); }
+    .wind-pointer-calm.gust-2 { stroke: var(--meteogram-wind-gust-2-color, #c62828); }
+    .wind-pointer-calm.gust-3 { stroke: var(--meteogram-wind-gust-3-color, #6a1b9a); }
+    :host([dark]) .wind-pointer.gust-1 { fill: var(--meteogram-wind-gust-1-color, #ffb300); }
+    :host([dark]) .wind-pointer.gust-2 { fill: var(--meteogram-wind-gust-2-color, #ff7043); }
+    :host([dark]) .wind-pointer.gust-3 { fill: var(--meteogram-wind-gust-3-color, #e040fb); }
+    :host([dark]) .wind-pointer-calm.gust-1 { stroke: var(--meteogram-wind-gust-1-color, #ffb300); }
+    :host([dark]) .wind-pointer-calm.gust-2 { stroke: var(--meteogram-wind-gust-2-color, #ff7043); }
+    :host([dark]) .wind-pointer-calm.gust-3 { stroke: var(--meteogram-wind-gust-3-color, #e040fb); }
     .wind-speed {
         font: 600 var(--mg-fs-label) sans-serif;
         fill: var(--primary-text-color, #222);
@@ -318,6 +323,36 @@ export const meteogramCardStyles = css`
     :host([dark]) .attribution-icon-wrapper {
         background: transparent;
     }
+
+    /* display_mode: full only: the legend row under the hour labels. */
+    .legend-text {
+        font: var(--mg-fs-small) sans-serif;
+        fill: var(--secondary-text-color, #5f5f5f);
+    }
+    :host([dark]) .legend-text {
+        fill: var(--secondary-text-color, #b0b0b0);
+    }
+    .legend-temp {
+        fill: none;
+        stroke: var(--meteogram-temp-warm, #ff6600);
+        stroke-width: 3;
+        stroke-linecap: round;
+    }
+    .legend-rain {
+        fill: var(--meteogram-rain-bar-color, #0277bd);
+        opacity: 0.8;
+    }
+    :host([dark]) .legend-rain {
+        fill: var(--meteogram-rain-bar-color, deepskyblue);
+    }
+    .legend-cloud {
+        fill: var(--meteogram-cloud-color, #b0bec5);
+        opacity: 0.6;
+    }
+    :host([dark]) .legend-cloud {
+        fill: var(--meteogram-cloud-color, #eceff1);
+    }
+    .layer-legend .pressure-run { fill-opacity: 0.8; }
 
     .cloud-area {
         fill: var(--meteogram-cloud-color, #b0bec5);

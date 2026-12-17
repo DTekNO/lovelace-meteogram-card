@@ -125,11 +125,11 @@ const temp = await page.evaluate(async () => {
 console.log(`  temperature line: same element ${temp.same}, moved ${temp.moved}, `
   + `${temp.frames} intermediate shapes, ${temp.count} path(s), ${temp.defs} defs`);
 
-// The three single-shape paths all go through persistentPath: same element each draw,
+// The two single-shape paths all go through persistentPath: same element each draw,
 // exactly one of each in its layer, and an interpolated shape when animating.
 const paths = await page.evaluate(async () => {
   const r = document.querySelector("meteogram-card").shadowRoot;
-  const classes = ["temp-line", "pressure-line", "cloud-area"];
+  const classes = ["temp-line", "cloud-area"];
   const before = classes.map((c) => r.querySelector(`path.${c}`));
   const shapes = classes.map(() => new Set());
   document.getElementById("step").click();

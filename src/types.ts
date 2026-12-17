@@ -5,7 +5,6 @@ export interface MeteogramCardConfig {
     longitude?: number;
     altitude?: number;
     show_cloud_cover?: boolean;
-    show_pressure?: boolean;
     show_precipitation?: boolean;
     show_weather_icons?: boolean;
     show_wind?: boolean;

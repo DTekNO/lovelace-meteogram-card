@@ -53,11 +53,15 @@ const SUN_MARK_BAND = 18;
 const PRESSURE_GAP = 3;
 
 const HOUR_LABEL_BAND = WIND_TO_HOUR_LABEL + 5;
+/** The legend row of display_mode full, under the hour labels (text baseline 12 px into it). */
+export const LEGEND_BAND = 18;
 
 export interface LayoutInput {
   /** Height available to the chart, in pixels. */
   height: number;
   hasDateLabels: boolean;
+  /** Reserve the legend row (display_mode full only). */
+  hasLegend?: boolean;
   /** Height of the wind barb band, or 0 when wind is unavailable or hidden. */
   windBand: number;
   /** Height of the day/night strip, or 0 when it is off. */
@@ -80,6 +84,8 @@ export interface Layout {
   windTop: number;
   /** Absolute baseline of the hour labels. */
   hourLabelY: number;
+  /** Absolute text baseline of the legend row, or null when there is none. */
+  legendY: number | null;
   /**
    * Unused pixels between the bottom of the hour labels and the bottom of the card.
    * Should be zero; today it is not in every mode, and that is worth seeing.
@@ -95,6 +101,7 @@ export function chartLayout(input: LayoutInput): Layout {
   const pressureBand = input.pressureBand ?? 0;
 
   const dateBand = hasDateLabels ? DATE_BAND : 0;
+  const legendBand = input.hasLegend ? LEGEND_BAND : 0;
 
   // With nothing above it the plot starts near the top; otherwise the rows stack and the
   // plot begins below them.
@@ -118,7 +125,7 @@ export function chartLayout(input: LayoutInput): Layout {
   // something the browser refuses.
   const MIN_PLOT = 20;
   const plotHeight = Math.max(MIN_PLOT,
-    height - marginTop - pressureBand - windBand - HOUR_LABEL_BAND);
+    height - marginTop - pressureBand - windBand - HOUR_LABEL_BAND - legendBand);
 
   const pressureY = pressureBand ? marginTop + plotHeight + PRESSURE_GAP : null;
   const windTop = marginTop + plotHeight + pressureBand;
@@ -132,7 +139,8 @@ export function chartLayout(input: LayoutInput): Layout {
     pressureY,
     windTop,
     hourLabelY,
+    legendY: legendBand ? hourLabelY + 5 + 12 : null,
     // Zero whenever the plot is above its floor.
-    slack: height - (hourLabelY + 5),
+    slack: height - (hourLabelY + 5 + legendBand),
   };
 }

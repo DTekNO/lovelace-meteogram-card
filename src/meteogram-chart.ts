@@ -2,7 +2,6 @@ import { mapHaConditionToMetnoSymbol } from "./weather-entity";
 import { type BandArgs, type ChartCtx } from "./bands/shared";
 import { drawTemperatureLine } from "./bands/temperature";
 import { drawCloudBand } from "./bands/cloud";
-import { drawPressureLine } from "./bands/pressure";
 import { drawRainBars } from "./bands/rain";
 import { drawWindBand } from "./bands/wind";
 import { drawWeatherIcons } from "./bands/icons";
@@ -10,6 +9,7 @@ import { drawBottomHourLabels, drawChartGrid, drawDateLabels } from "./bands/axe
 import { drawTemperatureLabels } from "./bands/temp-labels";
 import { drawPressureStrip } from "./bands/pressure-strip";
 import { drawSunStrip } from "./bands/sun-strip";
+import { drawLegend } from "./bands/legend";
 
 // meteogram-chart.ts
 // Handles all SVG/D3 chart rendering for MeteogramCard
@@ -53,11 +53,12 @@ export class MeteogramChart implements ChartCtx {
 
     drawRainBars(...a: BandArgs<typeof drawRainBars>) { return drawRainBars(this, ...a); }
 
-    drawPressureLine(...a: BandArgs<typeof drawPressureLine>) { return drawPressureLine(this, ...a); }
 
     drawTemperatureLabels(...a: BandArgs<typeof drawTemperatureLabels>) { return drawTemperatureLabels(this, ...a); }
 
     drawPressureStrip(...a: BandArgs<typeof drawPressureStrip>) { return drawPressureStrip(this, ...a); }
+
+    drawLegend(...a: BandArgs<typeof drawLegend>) { return drawLegend(this, ...a); }
 
     drawCloudBand(...a: BandArgs<typeof drawCloudBand>) { return drawCloudBand(this, ...a); }
 

@@ -14,7 +14,6 @@ import type { MeteogramCardConfig, MeteogramStyleConfig } from "./types";
 /** What the card does when a key is absent. The editor merges these into the form data. */
 export const CARD_DEFAULTS: MeteogramCardConfig = {
     show_cloud_cover: true,
-    show_pressure: false,
     show_precipitation: true,
     show_weather_icons: true,
     dense_weather_icons: true,
@@ -34,7 +33,6 @@ export type LayoutMode = "sections" | "panel" | "grid";
 
 export interface NormalisedConfig {
     show_cloud_cover: boolean;
-    show_pressure: boolean;
     show_precipitation: boolean;
     show_weather_icons: boolean;
     dense_weather_icons: boolean;
@@ -110,7 +108,6 @@ export function normaliseConfig(raw: MeteogramCardConfig | null | undefined): No
 
     return {
         show_cloud_cover: bool(c.show_cloud_cover, true),
-        show_pressure: bool(c.show_pressure, false),
         show_precipitation: bool(c.show_precipitation, true),
         show_weather_icons: bool(c.show_weather_icons, true),
         dense_weather_icons: bool(c.dense_weather_icons, true),

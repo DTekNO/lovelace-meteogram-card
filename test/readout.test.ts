@@ -91,10 +91,13 @@ describe("describeSlot", () => {
     const d: MeteogramData = { ...data, rain: [1, 0, 0], rainMin: [0.5, null, null], rainMax: [2, null, null],
       time: times.slice(0, 3), temperature: [1, 1, 1], cloudCover: [], windSpeed: [], windDirection: [], windGust: [], symbolCode: [], pressure: [] };
     expect(describeSlot(d, { index: 0, t: d.time[0], spanHours: 1 }, opts).find((r) => r.key === "precipitation")!.value)
-      .toBe("1 mm (0.5–2 mm)");
+      .toBe("1 mm/h (0.5–2 mm/h)");
     d.rainMin = [null, null, null];
     expect(describeSlot(d, { index: 0, t: d.time[0], spanHours: 1 }, opts).find((r) => r.key === "precipitation")!.value)
-      .toBe("1 mm");
+      .toBe("1 mm/h");
+    // A folded slot says what it adds up to.
+    expect(describeSlot(d, { index: 0, t: d.time[0], spanHours: 6 }, opts).find((r) => r.key === "precipitation")!.value)
+      .toBe("1 mm/h, 6 mm in 6 h");
   });
   it("omits each field when it is missing", () => {
     const base = { ...data, time: times.slice(0, 3) } as MeteogramData;

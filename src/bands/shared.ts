@@ -23,7 +23,7 @@ export interface ChartCtx {
  * A path that survives redraws and interpolates to its new shape.
  *
  * The third copy of this was one too many. Each of the temperature line, the
- * pressure line and the cloud band is a single element whose shape is the whole
+ * temperature line and the cloud band is a single element whose shape is the whole
  * content, so all three want exactly this: keep the element, and either move it or
  * set it outright.
  *

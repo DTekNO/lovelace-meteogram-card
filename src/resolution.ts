@@ -76,8 +76,9 @@ export function meanDirection(dirs: number[], speeds: number[]): number | null {
  *
  *  - temperature, cloud cover, pressure, wind speed: mean
  *  - gust: maximum; wind direction: speed-weighted vector mean
- *  - rain: total over the slot (each input slot's rate times its own length, so a 6 h
- *    slot from met.no counts for six hours); min/max only when every part has one
+ *  - rain: mean rate in mm/h over the slot (each input slot's rate weighted by its own
+ *    length), so 1 h, 3 h and 6 h bars share one scale and one unit and can be compared
+ *    directly; the slot's total is rate times its length. min/max only when every part has one
  *  - symbol: the most severe one
  *
  * With a step of 1 the data is returned untouched.
@@ -119,9 +120,13 @@ export function aggregate(data: ForecastData, stepHours: number): ForecastData {
     out.windDirection.push(meanDirection(dirIdx.map((i) => data.windDirection[i] as number),
       dirIdx.map((i) => data.windSpeed?.[i] as number)));
     const rainIdx = g.filter((i) => isNum(data.rain?.[i]));
-    out.rain.push(rainIdx.length ? rainIdx.reduce((s, i) => s + (data.rain[i] as number) * hours[i], 0) : null);
+    const rate = (arr: (number | null)[] | undefined, idx: number[]) => {
+      const h = idx.reduce((s, i) => s + hours[i], 0);
+      return arr && idx.length && h > 0 ? idx.reduce((s, i) => s + (arr[i] as number) * hours[i], 0) / h : null;
+    };
+    out.rain.push(rate(data.rain, rainIdx));
     const range = (arr: (number | null)[] | undefined) =>
-      arr && g.every((i) => isNum(arr[i])) ? g.reduce((s, i) => s + (arr[i] as number) * hours[i], 0) : null;
+      arr && g.every((i) => isNum(arr[i])) ? rate(arr, g) : null;
     out.rainMin.push(range(data.rainMin));
     out.rainMax.push(range(data.rainMax));
     out.symbolCode.push(mostSevere(at(data.symbolCode, g)));
